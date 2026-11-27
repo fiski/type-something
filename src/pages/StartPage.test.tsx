@@ -74,18 +74,28 @@ test('on a desktop, the first line is a focused text box', async () => {
   expect(screen.getByRole('button', { name: 'Give me something to type about' })).toBeInTheDocument()
 })
 
-test('typing there starts a free entry with that text', async () => {
+test('typing there starts a free entry with that text, and no keystroke is lost on the way', async () => {
   pretendDesktop()
   const router = renderAt()
-  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'H')
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'Hello')
   expect(router.state.location.pathname).toMatch(/^\/write\/[0-9a-f-]{36}$/)
   expect(router.state.location.search).toBe('?mode=free')
   const canvas = await screen.findByRole('textbox', { name: 'Write' })
-  expect(canvas).toHaveValue('H')
+  expect(canvas).toHaveValue('Hello')
   expect(canvas).toHaveFocus()
-  expect((canvas as HTMLTextAreaElement).selectionStart).toBe(1)
+  expect((canvas as HTMLTextAreaElement).selectionStart).toBe(5)
   const id = router.state.location.pathname.split('/').pop()!
-  await waitFor(async () => expect((await getEntry(id))?.text).toBe('H'), { timeout: 1500 })
+  await waitFor(async () => expect((await getEntry(id))?.text).toBe('Hello'), { timeout: 1500 })
+})
+
+test('the start text is handed over once: reloading the entry opens what was saved', async () => {
+  pretendDesktop()
+  const router = renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'Hello')
+  const id = router.state.location.pathname.split('/').pop()!
+  await waitFor(async () => expect((await getEntry(id))?.text).toBe('Hello'), { timeout: 1500 })
+  // A reload or Back keeps the history entry's state; the seed must not come back over the saved text.
+  expect(router.state.location.state).toBeNull()
 })
 
 test('pasting there carries the whole paste', async () => {

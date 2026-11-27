@@ -32,25 +32,38 @@ export function WritePage() {
   const [params] = useSearchParams()
   const mode = params.get('mode')
   const location = useLocation()
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const navigate = useNavigate()
+  // Typed on the desktop start screen: a brand-new id (a fresh randomUUID) that begins with those characters.
+  // Nothing to look up, so the canvas mounts and takes focus in the same commit as the navigation, and the
+  // keystrokes that follow land in it instead of on the page while the database answers.
+  const [seeded] = useState<Loaded | null>(() => {
+    const text = (location.state as { text?: unknown } | null)?.text
+    if (typeof text !== 'string' || text === '' || (mode !== 'free' && mode !== 'prompted')) return null
+    return { id, status: 'ready', entry: { ...newDraft(mode, Date.now(), id), text }, isNew: true }
+  })
+  const [loaded, setLoaded] = useState<Loaded | null>(seeded)
+
+  // Hand the start text over once. A reload or Back keeps a history entry's state, and must open what was saved.
+  useEffect(() => {
+    if (seeded) navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, [])
 
   useEffect(() => {
+    if (seeded?.id === id) return
     let cancelled = false
     getEntry(id).then(
       (existing) => {
-      if (cancelled) return
-      if (existing) {
-        setLoaded(
-          existing.deletedAt === undefined ? { id, status: 'ready', entry: existing, isNew: false } : { id, status: 'missing' },
-        )
-      } else if (mode === 'free' || mode === 'prompted') {
-        // Typed on the desktop start screen: the entry begins with those characters.
-        const text = (location.state as { text?: unknown } | null)?.text
-        const draft = newDraft(mode, Date.now(), id)
-        setLoaded({ id, status: 'ready', entry: typeof text === 'string' && text !== '' ? { ...draft, text } : draft, isNew: true })
-      } else {
-        setLoaded({ id, status: 'missing' })
-      }
+        if (cancelled) return
+        if (existing) {
+          setLoaded(
+            existing.deletedAt === undefined ? { id, status: 'ready', entry: existing, isNew: false } : { id, status: 'missing' },
+          )
+        } else if (mode === 'free' || mode === 'prompted') {
+          setLoaded({ id, status: 'ready', entry: newDraft(mode, Date.now(), id), isNew: true })
+        } else {
+          setLoaded({ id, status: 'missing' })
+        }
       },
       () => {
         // The database can't be read (blocked storage). Let them type anyway, and say it won't be saved.
@@ -62,8 +75,7 @@ export function WritePage() {
     return () => {
       cancelled = true
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- the start text is read once, when the entry is created
-  }, [id, mode])
+  }, [id, mode, seeded])
 
   // Ignore a result that belongs to a previous id while the new one loads.
   const current = loaded?.id === id ? loaded : null
