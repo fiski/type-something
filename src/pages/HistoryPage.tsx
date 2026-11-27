@@ -32,6 +32,7 @@ async function download() {
 export function HistoryPage() {
   const entries = useLiveQuery(listEntries)
   const [status, setStatus] = useState('')
+  const [now] = useState(Date.now)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const onImport = async (file: File | undefined) => {
@@ -71,7 +72,7 @@ export function HistoryPage() {
       )}
 
       {entries &&
-        groupByDay(entries, Date.now()).map(([label, group]) => (
+        groupByDay(entries, now).map(([label, group]) => (
           <section key={label} className="mb-12">
             <h2 className="text-muted mb-4 text-sm">{label}</h2>
             <ul className="flex flex-col gap-6">
