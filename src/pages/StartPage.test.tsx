@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { markFinished, newDraft, saveEntry } from '../db/entries'
+import { getEntry, markFinished, newDraft, saveEntry } from '../db/entries'
 import { routes } from '../routes'
 
 function renderAt(path = '/') {
@@ -57,4 +57,41 @@ test('Continue skips leading blank lines', async () => {
   await saveEntry({ ...newDraft('free'), text: '\n\n  hello there' })
   renderAt()
   expect(await screen.findByRole('link', { name: 'Continue: "hello there"' })).toBeInTheDocument()
+})
+
+/** A desktop-sized window with a mouse: every media query matches. */
+function pretendDesktop() {
+  vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }))
+}
+afterEach(() => vi.unstubAllGlobals())
+
+test('on a desktop, the first line is a focused text box', async () => {
+  pretendDesktop()
+  renderAt()
+  const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
+  expect(box).toHaveFocus()
+  expect(screen.queryByRole('button', { name: 'Just type something' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Give me something to type about' })).toBeInTheDocument()
+})
+
+test('typing there starts a free entry with that text', async () => {
+  pretendDesktop()
+  const router = renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'H')
+  expect(router.state.location.pathname).toMatch(/^\/write\/[0-9a-f-]{36}$/)
+  expect(router.state.location.search).toBe('?mode=free')
+  const canvas = await screen.findByRole('textbox', { name: 'Write' })
+  expect(canvas).toHaveValue('H')
+  expect(canvas).toHaveFocus()
+  expect((canvas as HTMLTextAreaElement).selectionStart).toBe(1)
+  const id = router.state.location.pathname.split('/').pop()!
+  await waitFor(async () => expect((await getEntry(id))?.text).toBe('H'), { timeout: 1500 })
+})
+
+test('pasting there carries the whole paste', async () => {
+  pretendDesktop()
+  renderAt()
+  await userEvent.click(await screen.findByRole('textbox', { name: 'Just start typing something' }))
+  await userEvent.paste('Hello there')
+  expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('Hello there')
 })

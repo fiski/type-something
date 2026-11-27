@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptBar, PromptControls, PromptText } from '../components/PromptBar'
@@ -31,6 +31,7 @@ export function WritePage() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const mode = params.get('mode')
+  const location = useLocation()
   const [loaded, setLoaded] = useState<Loaded | null>(null)
 
   useEffect(() => {
@@ -43,7 +44,10 @@ export function WritePage() {
           existing.deletedAt === undefined ? { id, status: 'ready', entry: existing, isNew: false } : { id, status: 'missing' },
         )
       } else if (mode === 'free' || mode === 'prompted') {
-        setLoaded({ id, status: 'ready', entry: newDraft(mode, Date.now(), id), isNew: true })
+        // Typed on the desktop start screen: the entry begins with those characters.
+        const text = (location.state as { text?: unknown } | null)?.text
+        const draft = newDraft(mode, Date.now(), id)
+        setLoaded({ id, status: 'ready', entry: typeof text === 'string' && text !== '' ? { ...draft, text } : draft, isNew: true })
       } else {
         setLoaded({ id, status: 'missing' })
       }
@@ -58,6 +62,7 @@ export function WritePage() {
     return () => {
       cancelled = true
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the start text is read once, when the entry is created
   }, [id, mode])
 
   // Ignore a result that belongs to a previous id while the new one loads.
@@ -162,6 +167,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     },
     [flush],
   )
+
+  // An entry that opens with text already in it (typed on the start screen) is unsaved.
+  useEffect(() => {
+    if (openedAsNew && initial.text !== '') update({ text: initial.text })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, [])
 
   // Save on leaving (tab hidden, window blurred, page closed, canvas unmounted); refresh on coming back.
   useEffect(() => {
