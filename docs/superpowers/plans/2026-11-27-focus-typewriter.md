@@ -251,3 +251,44 @@ Changes:
   - Both together; both off looks exactly as before.
   - Desktop start: typing, accented characters (dead keys), and paste all carry over.
 - [ ] **Step 3:** Report what was checked. Desktop Safari, iOS Safari and Android Chrome with Gboard need the owner's devices — list them as still to check, per the spec's release bar.
+
+---
+
+## Amendment tasks (run before Task 8)
+
+Spec: see "Amendment — 27 Nov 2026" at the end of the spec. Exact copy: Focus options `Off`, `Typewriter`, `Sentence`, `Paragraph`; hint `Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest.`
+
+### Task 9: Sentence stays bright until the next one starts
+
+**Files:** Modify `src/lib/focusSpan.ts`, `src/lib/focusSpan.test.ts`
+
+- [ ] **Step 1: Change the expectation** (both Segmenter blocks): `focusSpan('One. ', 5, 5, 'sentence')` → `{ start: 0, end: 5 }`. Add: `focusSpan('One. Two', 8, 8, 'sentence')` → `{ start: 5, end: 8 }`; `focusSpan('One.', 4, 4, 'sentence')` → `{ start: 0, end: 4 }`; `focusSpan('One. \n', 6, 6, 'sentence')` → `{ start: 6, end: 6 }` (new empty paragraph: nothing bright). All other existing cases unchanged.
+- [ ] **Step 2:** `npx vitest run src/lib/focusSpan.test.ts` → the changed case FAILS.
+- [ ] **Step 3:** In the "position at paragraph end and last segment ends in whitespace" branch, return the last segment instead of the empty range.
+- [ ] **Step 4:** run again → PASS. **Step 5: Commit** `fix: keep a finished sentence bright until the next one starts`
+
+### Task 10: One Focus choice, centred by default
+
+**Files:** Modify `src/lib/prefs.ts`, `src/components/WritingSettings.tsx`, `src/components/WritingSurface.tsx`, `src/pages/WritePage.tsx` and their tests.
+
+**Interfaces (replace Task 1's):**
+- `type FocusSetting = 'off' | 'typewriter' | 'sentence' | 'paragraph'`; `type FocusKind = Exclude<FocusSetting, 'off'>`
+- `type WritingPrefs = { focus: FocusSetting; lastFocus: FocusKind }`, defaults `{ focus: 'typewriter', lastFocus: 'typewriter' }`; keys `ts.focus`, `ts.lastFocus`. Setting `focus` to a kind also sets `lastFocus`.
+- Helpers in `prefs.ts`: `isCentred(p: WritingPrefs): boolean` (`focus !== 'off'`), `dimUnit(p: WritingPrefs): 'sentence' | 'paragraph' | null`.
+- `getWritingPrefs`, `setWritingPrefs`, `useWritingPrefs`, `resetWritingPrefsForTests` keep their names.
+
+Behaviour:
+- `WritingSurface`: layered when `isCentred(prefs)`; dims (textarea transparent, mirror visible) only when `dimUnit(prefs)` is non-null; Typewriter kind → mirror invisible (measure only). Stable-tree and selection-on-mount behaviour from Task 4 unchanged.
+- `WritePage`: centring padding and `scrollCaretToLine` when `isCentred(prefs)`.
+- Sheet: Font group, then Focus radio group (`Off`, `Typewriter`, `Sentence`, `Paragraph`) with the new hint; the `Typewriter scrolling` switch is removed.
+- Desktop bar: `Focus` toggle (pressed when not off; click → `'off'` or `lastFocus`), `Aa`; the `Typewriter` toggle removed.
+
+- [ ] **Step 1: Update tests first:**
+  - prefs: defaults are `{ focus: 'typewriter', lastFocus: 'typewriter' }`; `setWritingPrefs({ focus: 'paragraph' })` stores `ts.focus=paragraph`, `ts.lastFocus=paragraph`; `{ focus: 'off' }` keeps `lastFocus`; unknown stored values fall back; blocked storage still toggles; `isCentred`/`dimUnit` for all four values.
+  - WritingSettings: `Typewriter` radio checked by default; clicking `Paragraph` sets it; no switch named `Typewriter scrolling`; Focus toggle off → on restores `lastFocus` (e.g. `paragraph`).
+  - WritingSurface: `focus: 'off'` → no mirror (plain textarea); `'typewriter'` → mirror present with class `invisible`, textbox not `text-transparent`; `'sentence'`/`'paragraph'` → dimming as before.
+  - WritePage: tests that relied on the old default (plain textarea, no centring) set `setWritingPrefs({ focus: 'off' })` first where they need it; desktop bar list becomes `['Duo', 'Focus', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']`; `typewriter scrolls the caret line on typing` runs with the default prefs; a new test: default canvas is centred (column has the `45dvh` top padding class).
+- [ ] **Step 2:** `npm test` → updated tests FAIL.
+- [ ] **Step 3: Implement.**
+- [ ] **Step 4:** `npm test`, `npx tsc -b`, `npm run lint` → pass (only the pre-existing BrowsePrompts warning).
+- [ ] **Step 5: Commit** `feat: one Focus choice, centred by default`

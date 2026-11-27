@@ -162,3 +162,32 @@ History stay as they are. On phones the start screen is unchanged (buttons).
 - Sheet and panel markup (native `<dialog>` is fine) and transitions.
 - Test strategy for layout-dependent behaviour (jsdom has no layout; unit-test
   the pure parts, run the app to check the rest).
+
+## Amendment — 27 Nov 2026 (owner's correction)
+
+Replaces the two separate settings above (Focus Off/Sentence/Paragraph plus a
+Typewriter scrolling switch). The owner's model:
+
+- **Focus mode = the line you're typing is centred on screen.** It has three
+  kinds; all three centre the line:
+  - **Typewriter**: centred, all text stays the normal dark colour.
+  - **Sentence**: centred, only the sentence being written is dark.
+  - **Paragraph**: centred, the paragraph being written stays dark; pressing
+    Enter (starting a new paragraph) dims everything before it.
+- **Off**: normal writing as before, nothing centred or dimmed.
+- **One setting**: `focus: 'off' | 'typewriter' | 'sentence' | 'paragraph'`.
+  **Default `'typewriter'`** (centred by default). The last chosen non-off kind
+  is remembered (`lastFocus`, default `'typewriter'`) for the desktop toggle.
+  Storage keys `ts.focus`, `ts.lastFocus`; `ts.focusUnit` and `ts.typewriter`
+  are dropped (never shipped).
+- **Sentence end (owner chose "B")**: a finished sentence stays dark until the
+  first character of the next sentence is typed; only then does it dim. (A
+  new empty paragraph after Enter has nothing dark, like Paragraph.)
+- **Settings sheet**: Font, then one Focus group with Off / Typewriter /
+  Sentence / Paragraph and the hint "Keeps the line you're typing in the
+  middle of the screen. Sentence and Paragraph also dim the rest." The
+  Typewriter scrolling switch is removed.
+- **Desktop bar**: one `Focus` toggle (off ↔ last kind) and `Aa`; the
+  `Typewriter` toggle is removed.
+- This deliberately differs from the Figma sheet (node 10:1551), which has a
+  separate switch; the owner's written description wins.
