@@ -98,6 +98,14 @@ test('the start text is handed over once: reloading the entry opens what was sav
   expect(router.state.location.state).toBeNull()
 })
 
+test('Done counts every word of an entry started there, the first one too', async () => {
+  pretendDesktop()
+  renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'I went home')
+  await userEvent.click(await screen.findByRole('button', { name: 'Done' }))
+  expect(await screen.findByText('You wrote 3 words in under a minute.')).toBeInTheDocument()
+})
+
 test('pasting there carries the whole paste', async () => {
   pretendDesktop()
   renderAt()

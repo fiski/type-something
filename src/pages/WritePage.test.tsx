@@ -301,6 +301,7 @@ test('Keep typing returns to the text; a second Done counts only the new words',
   await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'one two')
   await userEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(await screen.findByText("It's saved. You can always come back and type more.")).toBeInTheDocument()
+  expect(screen.getByText('You wrote 2 words in under a minute.')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Keep typing' }))
   const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
   expect(box).toHaveFocus()

@@ -117,7 +117,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   // The selection the text had when the settings opened, given back when they close.
   const savedSelection = useRef({ start: 0, end: 0 })
   // Per-session baseline for the Done screen; reset by "Keep typing".
-  const session = useRef({ isNew: openedAsNew, startWords: countWords(initial.text), timer: createActiveTimer() })
+  // A new entry starts from nothing, even one that opens with the characters typed on the start screen.
+  const session = useRef({ isNew: openedAsNew, startWords: openedAsNew ? 0 : countWords(initial.text), timer: createActiveTimer() })
   // The stored version this tab last saw (null: no row yet). Guards against overwriting newer text from another tab.
   const known = useRef<number | null>(openedAsNew ? null : initial.updatedAt)
 
