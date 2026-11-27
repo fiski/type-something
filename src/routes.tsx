@@ -1,11 +1,8 @@
 import type { RouteObject } from 'react-router'
 import { StartPage } from './pages/StartPage'
+import { WritePage } from './pages/WritePage'
 
 // Placeholder pages; each is replaced by its own task.
-function WritePage() {
-  return <h1 className="sr-only">Write</h1>
-}
-
 function HistoryPage() {
   return <h1>History</h1>
 }
