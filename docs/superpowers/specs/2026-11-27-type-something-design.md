@@ -123,7 +123,8 @@ at the end. (Owner's call: option B.) The PWA start URL is `/`.
   characters. (Builder's call on exact measure; Figma will refine.)
 - Prompt line above the text in a muted tone. Controls:
   - **hide/show** toggles the prompt's visibility (the prompt stays attached).
-  - **new**: a random prompt, different from the current one.
+  - **something else** (refresh icon): a random prompt, different from the
+    current one.
   - **similar**: a random prompt from the same category, different from the
     current one.
   - **browse**: opens a panel listing all prompts grouped by category; picking
@@ -135,6 +136,12 @@ at the end. (Owner's call: option B.) The PWA start URL is `/`.
   chosen.
 - While typing, controls fade to near-invisible and return on mouse move,
   pause (~1.5 s) or focus out. (My call, iA-style.)
+- Larger than a phone (40rem and up), following iA Writer's desktop app
+  (owner's call): the controls leave the text column for one quiet bar along
+  the window's top edge (fonts on the left; prompt controls and Done on the
+  right). The column holds only the prompt and the text. With a mouse, the
+  bar disappears completely while typing and comes back only on mouse move
+  or focus out, not on a pause.
 - **Done** button, also `Cmd/Ctrl+Enter`. (My call on the shortcut.)
 
 **Done moment**

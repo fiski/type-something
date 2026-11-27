@@ -18,7 +18,7 @@ test('a visible prompt shows its text and the four controls', () => {
   const entry = prompted()
   setup(entry)
   expect(screen.getByText(entry.promptText!)).toBeInTheDocument()
-  for (const name of ['hide', 'new', 'similar', 'browse']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  for (const name of ['hide', 'something else', 'similar', 'browse']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
 })
 
 test('hide hides the prompt', async () => {
@@ -51,7 +51,7 @@ test('show on a free entry without a prompt brings in the prompt of the day', as
 test('new picks a different prompt', async () => {
   const entry = prompted()
   const onChange = setup(entry)
-  await userEvent.click(screen.getByRole('button', { name: 'new' }))
+  await userEvent.click(screen.getByRole('button', { name: 'something else' }))
   const patch = onChange.mock.calls[0][0]
   expect(patch.promptId).not.toBe(entry.promptId)
   expect(getPrompt(patch.promptId)?.text).toBe(patch.promptText)

@@ -2,15 +2,20 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
-import { PromptBar } from '../components/PromptBar'
+import { PromptBar, PromptControls, PromptText } from '../components/PromptBar'
 import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
+/** Larger than a phone: controls sit at the window edges, the column holds only the prompt and the text. */
+export const WIDE_QUERY = '(min-width: 40rem)'
+/** With a mouse, controls stay gone while typing until it moves (iA-style); without one they come back on a pause. */
+export const MOUSE_QUERY = '(hover: hover) and (pointer: fine)'
 const SAVE_FAILED = "Couldn't save. Copy your text somewhere safe."
 
 type Loaded = { id: string } & (
@@ -74,6 +79,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const [done, setDone] = useState<DoneStats | null>(null)
   const [faded, setFaded] = useState(false)
   const [keyboardInset, setKeyboardInset] = useState(0)
+  const wide = useMediaQuery(WIDE_QUERY)
+  const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
 
   const entryRef = useRef(initial)
   const dirty = useRef(false)
@@ -191,21 +198,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     }
   }, [])
 
-  // Focus with the cursor at the end whenever the canvas is shown.
+  // Focus with the cursor at the end whenever the canvas is shown, including after a switch between layouts.
   useLayoutEffect(() => {
     if (done) return
     const el = textarea.current
     if (!el) return
     el.focus()
     el.setSelectionRange(el.value.length, el.value.length)
-  }, [done])
+  }, [done, wide])
 
   const onInput = (text: string) => {
     session.current.timer.tick(Date.now())
     update({ text })
     setFaded(true)
     clearTimeout(fadeTimer.current)
-    fadeTimer.current = setTimeout(() => setFaded(false), FADE_RETURN_MS)
+    if (!hideUntilMouse) fadeTimer.current = setTimeout(() => setFaded(false), FADE_RETURN_MS)
   }
 
   const finish = async () => {
@@ -233,50 +240,79 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   if (done) return <DoneScreen stats={done} onKeepTyping={keepTyping} onBack={() => navigate('/')} />
 
-  const fadeClass = `transition-opacity duration-500 ${faded ? 'opacity-10' : 'opacity-100'}`
+  const fadeClass = `transition-opacity duration-500 ${!faded ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
+  const onPromptChange = (patch: Partial<Entry>) => {
+    update(patch)
+    textarea.current?.focus()
+  }
+  const saveFailedLine = saveFailed && (
+    <p role="alert" className="pb-3 text-sm">
+      {SAVE_FAILED}
+    </p>
+  )
+  const writingArea = (
+    <textarea
+      ref={textarea}
+      aria-label="Write"
+      value={entry.text}
+      onChange={(e) => onInput(e.target.value)}
+      onBlur={() => {
+        setFaded(false)
+        void flush()
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+          e.preventDefault()
+          void finish()
+        }
+      }}
+      className="w-full flex-1 resize-none bg-transparent pb-32 text-xl leading-relaxed outline-none"
+    />
+  )
+  const doneButton = (
+    <button type="button" onClick={() => void finish()} className="text-muted hover:text-fg">
+      Done
+    </button>
+  )
+
+  if (wide) {
+    // Like iA Writer on the desktop: one quiet bar along the window's top edge, the text column alone in the middle.
+    return (
+      <>
+        <header
+          data-testid="controls"
+          data-faded={faded}
+          className={`text-muted fixed inset-x-0 top-0 z-10 flex items-baseline justify-between gap-6 px-6 py-5 ${fadeClass}`}
+        >
+          <FontSwitch />
+          <div className="flex items-baseline gap-8">
+            <PromptControls entry={entry} onChange={onPromptChange} />
+            <span className="text-sm">{doneButton}</span>
+          </div>
+        </header>
+        <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 pt-20">
+          <PromptText entry={entry} className="pb-6" />
+          {saveFailedLine}
+          {writingArea}
+        </div>
+      </>
+    )
+  }
 
   return (
     <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6">
       <header data-testid="controls" data-faded={faded} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
-        <PromptBar
-          entry={entry}
-          onChange={(patch) => {
-            update(patch)
-            textarea.current?.focus()
-          }}
-        />
+        <PromptBar entry={entry} onChange={onPromptChange} />
       </header>
-      {saveFailed && (
-        <p role="alert" className="pb-3 text-sm">
-          {SAVE_FAILED}
-        </p>
-      )}
-      <textarea
-        ref={textarea}
-        aria-label="Write"
-        value={entry.text}
-        onChange={(e) => onInput(e.target.value)}
-        onBlur={() => {
-          setFaded(false)
-          void flush()
-        }}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault()
-            void finish()
-          }
-        }}
-        className="w-full flex-1 resize-none bg-transparent pb-32 text-xl leading-relaxed outline-none"
-      />
+      {saveFailedLine}
+      {writingArea}
       <footer
         data-faded={faded}
         className={`text-muted fixed inset-x-0 mx-auto flex max-w-[66ch] items-baseline justify-between px-6 ${fadeClass}`}
         style={{ bottom: `calc(1.5rem + ${keyboardInset}px)` }}
       >
         <FontSwitch />
-        <button type="button" onClick={() => void finish()} className="text-muted hover:text-fg">
-          Done
-        </button>
+        {doneButton}
       </footer>
     </div>
   )

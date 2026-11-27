@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { db } from '../db/db'
 import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
 import { promptOfTheDay } from '../prompts/prompts'
 import { routes } from '../routes'
+import { FADE_RETURN_MS } from './WritePage'
 
 const ID = '11111111-2222-4333-8444-555555555555'
 
@@ -139,6 +140,37 @@ test('controls fade while typing and return on mouse move or a pause', async () 
   await userEvent.type(box, 'b')
   expect(controls).toHaveAttribute('data-faded', 'true')
   await waitFor(() => expect(controls).toHaveAttribute('data-faded', 'false'), { timeout: 2500 })
+})
+
+/** A desktop-sized window with a mouse: every media query the canvas asks about matches. */
+function pretendDesktop() {
+  vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }))
+}
+afterEach(() => vi.unstubAllGlobals())
+
+test('on a desktop, the controls sit in one bar and the column holds only the prompt and the text', async () => {
+  pretendDesktop()
+  renderAt(`/write/${ID}?mode=prompted`)
+  await screen.findByRole('textbox', { name: 'Write' })
+  const controls = screen.getByTestId('controls')
+  for (const name of ['Duo', 'hide', 'something else', 'similar', 'browse', 'Done']) {
+    expect(within(controls).getByRole('button', { name })).toBeInTheDocument()
+  }
+  const prompt = screen.getByText(promptOfTheDay(new Date()).text)
+  expect(controls).not.toContainElement(prompt)
+})
+
+test('on a desktop, controls stay hidden while typing until the mouse moves', async () => {
+  pretendDesktop()
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  const controls = screen.getByTestId('controls')
+  await userEvent.type(box, 'a')
+  expect(controls).toHaveAttribute('data-faded', 'true')
+  await sleep(FADE_RETURN_MS + 200)
+  expect(controls).toHaveAttribute('data-faded', 'true')
+  fireEvent.mouseMove(window)
+  expect(controls).toHaveAttribute('data-faded', 'false')
 })
 
 test('the canvas shows prompt controls and the font switch', async () => {
