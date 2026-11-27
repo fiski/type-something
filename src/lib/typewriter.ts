@@ -1,0 +1,29 @@
+/** Where the typewriter line sits, as a fraction of the visible viewport height. */
+export const TYPEWRITER_LINE = 0.45
+
+/** The window scroll position that puts the caret on the typewriter line. Never negative. */
+export function typewriterScrollY(m: {
+  caretTop: number
+  caretHeight: number
+  scrollY: number
+  viewTop: number
+  viewHeight: number
+}): number {
+  const y = m.scrollY + m.caretTop + m.caretHeight / 2 - (m.viewTop + TYPEWRITER_LINE * m.viewHeight)
+  return Math.max(0, y)
+}
+
+/** Scrolls the page so the caret sits on the typewriter line. Instant when reduced motion is preferred. */
+export function scrollCaretToLine(caret: HTMLElement): void {
+  const rect = caret.getBoundingClientRect()
+  const vv = window.visualViewport
+  const top = typewriterScrollY({
+    caretTop: rect.top,
+    caretHeight: rect.height,
+    scrollY: window.scrollY,
+    viewTop: vv?.offsetTop ?? 0,
+    viewHeight: vv?.height ?? window.innerHeight,
+  })
+  const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  window.scrollTo({ top, behavior: reduce ? 'instant' : 'smooth' })
+}
