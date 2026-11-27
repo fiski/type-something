@@ -115,7 +115,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   )
 }
 
-export function WritingToggles() {
+/** `onToggle` runs after each click, e.g. to give the keys back to the text. */
+export function WritingToggles({ onToggle }: { onToggle?: () => void }) {
   const [prefs] = useWritingPrefs()
   const focusOn = prefs.focus !== 'off'
 
@@ -124,7 +125,10 @@ export function WritingToggles() {
       <button
         type="button"
         aria-pressed={focusOn}
-        onClick={() => setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })}
+        onClick={() => {
+          setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })
+          onToggle?.()
+        }}
         className={focusOn ? 'text-fg' : 'text-muted hover:text-fg'}
       >
         Focus

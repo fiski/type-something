@@ -298,6 +298,24 @@ test('on a desktop, the Aa button opens the settings panel and closes it again',
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
+test('on a desktop, the bar\'s Focus toggle hands the keys straight back to the text', async () => {
+  pretendDesktop()
+  setWritingPrefs({ focus: 'off' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
+  await userEvent.type(box, 'abc')
+  box.setSelectionRange(1, 1)
+  await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
+  expect(box).toHaveFocus()
+  expect(box.selectionStart).toBe(1)
+  // Turned on, the caret's line goes to the middle at once.
+  expect(scrollTo).toHaveBeenCalledWith(instant)
+  await userEvent.keyboard('x')
+  expect(box).toHaveValue('axbc')
+  scrollTo.mockRestore()
+})
+
 test('Keep typing returns to the text; a second Done counts only the new words', async () => {
   renderAt(`/write/${ID}?mode=free`)
   await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'one two')

@@ -288,6 +288,15 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     recentre.current?.()
   }, [])
 
+  // A click on a bar toggle leaves the keys with the button. Give them back to the text, caret and scroll unmoved.
+  const refocusText = () => {
+    const el = textarea.current
+    if (!el) return
+    const { selectionStart, selectionEnd } = el
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(selectionStart, selectionEnd)
+  }
+
   const keepTyping = () => {
     session.current = { isNew: false, startWords: countWords(entryRef.current.text), timer: createActiveTimer() }
     setDone(null)
@@ -365,7 +374,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
         >
           <div className="flex items-baseline gap-6">
             <FontSwitch />
-            <WritingToggles />
+            <WritingToggles onToggle={refocusText} />
             {/* The settings panel opens under the button that opened it. */}
             <span className="relative text-sm">
               {settingsButton}
