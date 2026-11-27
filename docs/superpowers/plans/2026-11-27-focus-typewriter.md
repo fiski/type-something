@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+> Superseded by the spec's Amendment (27 Nov 2026) where these describe the old model (separate `focusUnit` and `typewriter` settings, everything off by default): there is one `focus` setting, default `typewriter`, with `lastFocus`. Kept as history.
+
 - Everything new is off by default: `focus: 'off'`, `focusUnit: 'sentence'`, `typewriter: false`.
 - Storage keys: `ts.focus`, `ts.focusUnit`, `ts.typewriter`; every read/write wrapped in try/catch like `src/lib/prefs.ts`.
 - Dim colour token: `--color-dim: #8C8C8C` in `src/index.css` `@theme`.

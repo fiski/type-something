@@ -97,6 +97,8 @@ Picked by the owner: 1.
 
 ## Design
 
+> Superseded by the Amendment below where it describes the old model (two settings, Focus Off/Sentence/Paragraph plus a Typewriter switch, everything off by default). Kept as history.
+
 **Settings** (`src/lib/prefs.ts`): `focus: 'off' | 'sentence' | 'paragraph'`
 (default `'off'`), `focusUnit: 'sentence' | 'paragraph'` (last unit chosen,
 default `'sentence'`), `typewriter: boolean` (default `false`). Keys `ts.focus`,
