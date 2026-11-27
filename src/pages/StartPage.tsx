@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
 import { latestUnfinished } from '../db/entries'
@@ -10,6 +11,14 @@ export function StartPage() {
   const navigate = useNavigate()
   const unfinished = useLiveQuery(latestUnfinished)
   const wide = useMediaQuery(WIDE_QUERY)
+  const composing = useRef(false)
+  const started = useRef(false)
+  // Hand what was typed to a new free entry, once, however the browser orders its composition and input events.
+  const startWith = (text: string) => {
+    if (started.current || text === '') return
+    started.current = true
+    navigate(`/write/${crypto.randomUUID()}?mode=free`, { state: { text } })
+  }
   const start = (mode: EntryMode) => navigate(`/write/${crypto.randomUUID()}?mode=${mode}`)
 
   return (
@@ -22,10 +31,18 @@ export function StartPage() {
             rows={1}
             aria-label="Just start typing something"
             placeholder="Just start typing something"
-            value=""
-            onChange={(e) =>
-              navigate(`/write/${crypto.randomUUID()}?mode=free`, { state: { text: e.target.value } })
-            }
+            // Uncontrolled: a controlled empty value would be put back mid-composition and break an IME.
+            onCompositionStart={() => {
+              composing.current = true
+            }}
+            onChange={(e) => {
+              if (composing.current || (e.nativeEvent as InputEvent).isComposing) return
+              startWith(e.target.value)
+            }}
+            onCompositionEnd={(e) => {
+              composing.current = false
+              startWith(e.currentTarget.value)
+            }}
             className="placeholder:text-muted w-full resize-none bg-transparent whitespace-nowrap outline-none"
           />
         ) : (

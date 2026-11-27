@@ -171,7 +171,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   // An entry that opens with text already in it (typed on the start screen) is unsaved.
   useEffect(() => {
     if (openedAsNew && initial.text !== '') update({ text: initial.text })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+      // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, [])
 
   // Save on leaving (tab hidden, window blurred, page closed, canvas unmounted); refresh on coming back.

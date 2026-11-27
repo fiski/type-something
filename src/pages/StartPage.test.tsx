@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { getEntry, markFinished, newDraft, saveEntry } from '../db/entries'
@@ -94,4 +94,17 @@ test('pasting there carries the whole paste', async () => {
   await userEvent.click(await screen.findByRole('textbox', { name: 'Just start typing something' }))
   await userEvent.paste('Hello there')
   expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('Hello there')
+})
+
+test('a composition is carried whole, not started on its first fragment', async () => {
+  pretendDesktop()
+  const router = renderAt()
+  const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
+  fireEvent.compositionStart(box)
+  fireEvent.change(box, { target: { value: 'か' } })
+  expect(router.state.location.pathname).toBe('/')
+  fireEvent.change(box, { target: { value: 'かな' } })
+  expect(router.state.location.pathname).toBe('/')
+  fireEvent.compositionEnd(box)
+  expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('かな')
 })
