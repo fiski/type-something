@@ -19,8 +19,13 @@ describe.each([
   it('uses the last sentence at the end of text', () => {
     expect(focusSpan('One. Two. Three.', 16, 16, 'sentence')).toEqual({ start: 10, end: 16 })
   })
-  it('is empty when a new sentence is starting', () => {
-    expect(focusSpan('One. ', 5, 5, 'sentence')).toEqual({ start: 5, end: 5 })
+  it('keeps the finished sentence bright until the next one starts', () => {
+    expect(focusSpan('One. ', 5, 5, 'sentence')).toEqual({ start: 0, end: 5 })
+    expect(focusSpan('One. Two', 8, 8, 'sentence')).toEqual({ start: 5, end: 8 })
+    expect(focusSpan('One.', 4, 4, 'sentence')).toEqual({ start: 0, end: 4 })
+  })
+  it('is empty on a new empty paragraph after a sentence', () => {
+    expect(focusSpan('One. \n', 6, 6, 'sentence')).toEqual({ start: 6, end: 6 })
   })
   it('handles empty text', () => {
     expect(focusSpan('', 0, 0, 'sentence')).toEqual({ start: 0, end: 0 })

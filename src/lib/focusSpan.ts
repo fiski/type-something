@@ -27,12 +27,8 @@ function spanAt(text: string, pos: number, unit: FocusUnit): Span {
   for (let i = 0; i < segments.length; i++) {
     const segEnd = offset + segments[i].length
     const isLast = i === segments.length - 1
-    if (pos < segEnd) return { start: offset, end: segEnd }
-    if (isLast && pos === segEnd) {
-      // Caret after trailing whitespace: a new sentence is starting.
-      if (/\s$/.test(segments[i])) return { start: pos, end: pos }
-      return { start: offset, end: segEnd }
-    }
+    // A caret at the very end stays on the last sentence, even after its trailing whitespace.
+    if (pos < segEnd || (isLast && pos === segEnd)) return { start: offset, end: segEnd }
     offset = segEnd
   }
   return { start: pos, end: pos }
