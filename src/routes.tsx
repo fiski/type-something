@@ -1,10 +1,7 @@
 import type { RouteObject } from 'react-router'
+import { StartPage } from './pages/StartPage'
 
 // Placeholder pages; each is replaced by its own task.
-function StartPage() {
-  return <h1>type something</h1>
-}
-
 function WritePage() {
   return <h1 className="sr-only">Write</h1>
 }
