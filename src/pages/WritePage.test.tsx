@@ -298,6 +298,24 @@ test('on a desktop, the Aa button opens the settings panel and closes it again',
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
+test('on a desktop, closing the panel by clicking into the text leaves the click to place the caret', async () => {
+  pretendDesktop()
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
+  await userEvent.type(box, 'hello there')
+  box.setSelectionRange(2, 2)
+  await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
+  scrollTo.mockClear()
+  // The browser has already put the caret where the pointer went down; the panel must not move it or the text.
+  box.setSelectionRange(8, 8)
+  fireEvent.mouseDown(box)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(box.selectionStart).toBe(8)
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
 test('on a desktop, the bar\'s Focus toggle hands the keys straight back to the text', async () => {
   pretendDesktop()
   setWritingPrefs({ focus: 'off' })

@@ -277,10 +277,13 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     setSettingsOpen(true)
   }
 
-  const closeSettings = useCallback(() => {
+  const closeSettings = useCallback((clickedOn?: unknown) => {
     setSettingsOpen(false)
     const el = textarea.current
     if (!el) return
+    // A click into the text places the caret itself. Restoring the old caret and re-centring first would move the
+    // text under the pointer, so the caret would land somewhere other than where they clicked.
+    if (clickedOn instanceof Node && el.contains(clickedOn)) return
     // No browser scroll to bring the textarea into view: with focus off the page stays where they left it.
     el.focus({ preventScroll: true })
     el.setSelectionRange(savedSelection.current.start, savedSelection.current.end)

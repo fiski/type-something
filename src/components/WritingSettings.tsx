@@ -89,13 +89,14 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
   )
 }
 
-export function SettingsPanel({ onClose }: { onClose: () => void }) {
+/** `clickedOn` is where the pointer went down when a click outside closed it; absent for Escape. */
+export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void }) {
   const ref = useRef<HTMLDivElement>(null)
   useEscape(onClose)
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose()
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose(e.target as Node)
     }
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
