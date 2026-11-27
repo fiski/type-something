@@ -1,0 +1,23 @@
+@import "tailwindcss";
+
+@theme {
+  --color-bg: #F7F7F7;
+  --color-fg: #191919;
+  --color-muted: rgb(25 25 25 / 0.45);
+}
+
+:root {
+  --font-text: "iA Writer Duo", ui-monospace, monospace;
+}
+:root[data-font="mono"] {
+  --font-text: "iA Writer Mono", ui-monospace, monospace;
+}
+:root[data-font="quattro"] {
+  --font-text: "iA Writer Quattro", ui-sans-serif, sans-serif;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-text);
+}
