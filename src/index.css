@@ -5,12 +5,55 @@
   --color-fg: #191919;
   --color-muted: rgb(25 25 25 / 0.45);
   --color-dim: #8C8C8C;
+  --ease-out-quiet: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 400ms ease-out both;
+  --animate-fade-in-quick: fade-in 220ms ease-out both;
+  --animate-drop-in: drop-in 180ms var(--ease-out-quiet) both;
+  --animate-rise-in: rise-in 260ms var(--ease-out-quiet) both;
+  --animate-sheet-in: sheet-in 320ms var(--ease-out-quiet) both;
 
   @keyframes fade-in {
     from {
       opacity: 0;
     }
+  }
+  /* A popover settling down from the button that opened it. */
+  @keyframes drop-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+  /* An overlay's content lifting into place. */
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+}
+
+/* Every button and link eases between its colours and dips slightly when pressed. */
+@layer base {
+  button,
+  a {
+    transition-property: color, opacity, transform;
+    transition-duration: 150ms;
+    transition-timing-function: ease-out;
+  }
+  /* Tailwind v4's reset leaves buttons on the default arrow; links already get the hand. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  button:active {
+    transform: scale(0.97);
+    transition-duration: 60ms;
   }
 }
 

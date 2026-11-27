@@ -18,12 +18,12 @@ export function BrowsePrompts({ onPick, onClose }: { onPick: (p: Prompt) => void
   }, [onClose])
 
   return (
-    <div className="bg-bg/95 fixed inset-0 z-10 overflow-y-auto" onClick={onClose}>
+    <div className="animate-fade-in-quick bg-bg/95 fixed inset-0 z-10 overflow-y-auto" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="All prompts"
-        className="text-fg mx-auto max-w-[66ch] px-6 py-12"
+        className="animate-rise-in text-fg mx-auto max-w-[66ch] px-6 py-12"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-10 flex items-baseline justify-between">
