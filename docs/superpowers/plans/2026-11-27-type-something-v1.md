@@ -379,7 +379,7 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 - Consumes: `listEntries`, `deleteEntry` (Task 4); `exportAll`, `importFromText`, `ImportError` (Task 5); `dayLabel`, `countWords` (Task 3).
 
 - [ ] **Step 1: Write failing tests** (with `vi.setSystemTime(new Date(2026, 10, 27, 15))`):
-  - entries on 27, 26 and 24 Nov → headings `Today`, `Yesterday`, `Mon 24 Nov` in that order.
+  - entries on 27, 26 and 24 Nov → headings `Today`, `Yesterday`, `Tue 24 Nov` in that order.
   - row shows first line, `N words`, and the prompt text only when `promptText` exists and `promptHidden` is false; row links to `/write/<id>`.
   - delete: `Delete` on a row → confirm (`window.confirm` mocked true) → row gone, entry tombstoned; mocked false → row stays.
   - `Export all` triggers a download named `type-something-2026-11-27.json` (spy on `URL.createObjectURL` and the anchor click).
