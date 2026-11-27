@@ -4,15 +4,19 @@ import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptBar } from '../components/PromptBar'
 import type { Entry } from '../db/db'
-import { discardIfEmpty, getEntry, newDraft, saveEntry } from '../db/entries'
+import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
 import { countWords } from '../lib/words'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
+const SAVE_FAILED = "Couldn't save. Copy your text somewhere safe."
 
-type Loaded = { id: string } & ({ status: 'missing' } | { status: 'ready'; entry: Entry; isNew: boolean })
+type Loaded = { id: string } & (
+  | { status: 'missing' }
+  | { status: 'ready'; entry: Entry; isNew: boolean; storageFailed?: boolean }
+)
 
 export function WritePage() {
   const { id = '' } = useParams()
@@ -22,7 +26,8 @@ export function WritePage() {
 
   useEffect(() => {
     let cancelled = false
-    getEntry(id).then((existing) => {
+    getEntry(id).then(
+      (existing) => {
       if (cancelled) return
       if (existing) {
         setLoaded(
@@ -33,7 +38,14 @@ export function WritePage() {
       } else {
         setLoaded({ id, status: 'missing' })
       }
-    })
+      },
+      () => {
+        // The database can't be read (blocked storage). Let them type anyway, and say it won't be saved.
+        if (cancelled) return
+        const draft = newDraft(mode === 'prompted' ? 'prompted' : 'free', Date.now(), id)
+        setLoaded({ id, status: 'ready', entry: draft, isNew: true, storageFailed: true })
+      },
+    )
     return () => {
       cancelled = true
     }
@@ -45,13 +57,19 @@ export function WritePage() {
   return (
     <main className="min-h-dvh">
       <h1 className="sr-only">Write</h1>
-      {current?.status === 'ready' && <Editor key={id} initial={current.entry} isNew={current.isNew} />}
+      {current?.status === 'ready' && (
+        <Editor key={id} initial={current.entry} isNew={current.isNew} storageFailed={current.storageFailed ?? false} />
+      )}
     </main>
   )
 }
 
-function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolean }) {
+type EditorProps = { initial: Entry; isNew: boolean; storageFailed: boolean }
+
+function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const navigate = useNavigate()
+  const navigateRef = useRef(navigate)
+  const [saveFailed, setSaveFailed] = useState(storageFailed)
   const [entry, setEntry] = useState(initial)
   const [done, setDone] = useState<DoneStats | null>(null)
   const [faded, setFaded] = useState(false)
@@ -64,12 +82,58 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
   const textarea = useRef<HTMLTextAreaElement>(null)
   // Per-session baseline for the Done screen; reset by "Keep typing".
   const session = useRef({ isNew: openedAsNew, startWords: countWords(initial.text), timer: createActiveTimer() })
+  // The stored version this tab last saw (null: no row yet). Guards against overwriting newer text from another tab.
+  const known = useRef<number | null>(openedAsNew ? null : initial.updatedAt)
 
-  const flush = useCallback(async () => {
+  const saveQueue = useRef<Promise<boolean>>(Promise.resolve(true))
+
+  /**
+   * Saves pending changes. Saves run one after another so each sees the version the previous one wrote.
+   * Resolves false if the save failed (it is retried on the next trigger).
+   */
+  const flush = useCallback((): Promise<boolean> => {
     clearTimeout(saveTimer.current)
-    if (!dirty.current) return
+    saveQueue.current = saveQueue.current.then(saveNow)
+    return saveQueue.current
+  }, [])
+
+  async function saveNow(): Promise<boolean> {
+    if (!dirty.current) return true
     dirty.current = false
-    await saveEntry(entryRef.current)
+    const now = Date.now()
+    try {
+      const result = await saveEntry(entryRef.current, now, known.current)
+      if (result === 'saved') known.current = now
+      if (result === 'conflict') {
+        // Another tab changed this entry. Keep both: this tab's text continues as a new entry.
+        const copy: Entry = { ...entryRef.current, id: crypto.randomUUID(), createdAt: now, finishedAt: undefined }
+        await saveEntry(copy, now, null)
+        entryRef.current = copy
+        known.current = now
+        navigateRef.current(`/write/${copy.id}`, { replace: true })
+      }
+      setSaveFailed(false)
+      return true
+    } catch {
+      dirty.current = true
+      setSaveFailed(true)
+      return false
+    }
+  }
+
+  // Pick up newer text saved elsewhere (another tab, an import) when this tab comes back.
+  const refresh = useCallback(async () => {
+    if (dirty.current || known.current === null) return
+    const fresh = await getEntry(entryRef.current.id).catch(() => undefined)
+    if (!fresh || dirty.current) return
+    if (fresh.deletedAt !== undefined) {
+      navigateRef.current('/', { replace: true })
+    } else if (fresh.updatedAt > known.current) {
+      entryRef.current = fresh
+      known.current = fresh.updatedAt
+      setEntry(fresh)
+      session.current = { isNew: false, startWords: countWords(fresh.text), timer: createActiveTimer() }
+    }
   }, [])
 
   const update = useCallback(
@@ -83,21 +147,26 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
     [flush],
   )
 
-  // Save on leaving: tab hidden, window blurred, page closed, or canvas unmounted.
+  // Save on leaving (tab hidden, window blurred, page closed, canvas unmounted); refresh on coming back.
   useEffect(() => {
     const onHide = () => void flush()
-    const onVisibility = () => document.visibilityState === 'hidden' && void flush()
+    const onShow = () => void refresh()
+    const onVisibility = () => void (document.visibilityState === 'hidden' ? flush() : refresh())
     window.addEventListener('pagehide', onHide)
     window.addEventListener('blur', onHide)
+    window.addEventListener('focus', onShow)
+    window.addEventListener('pageshow', onShow)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       window.removeEventListener('pagehide', onHide)
       window.removeEventListener('blur', onHide)
+      window.removeEventListener('focus', onShow)
+      window.removeEventListener('pageshow', onShow)
       document.removeEventListener('visibilitychange', onVisibility)
       const id = entryRef.current.id
       void flush().then(() => discardIfEmpty(id))
     }
-  }, [flush])
+  }, [flush, refresh])
 
   // Controls come back on mouse move.
   useEffect(() => {
@@ -151,7 +220,9 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
     const totalWords = countWords(current.text)
     const elapsed = timer.elapsedMs()
     update({ activeMs: current.activeMs + elapsed, finishedAt: Date.now() })
-    await flush()
+    if (!(await flush())) return // the save-failed line is showing; stay on the canvas
+    // Asked here rather than on first save: some browsers show a permission prompt.
+    void requestPersistence()
     setDone({ isNew, wordsAdded: Math.max(0, totalWords - startWords), totalWords, activeMs: elapsed })
   }
 
@@ -175,6 +246,11 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
           }}
         />
       </header>
+      {saveFailed && (
+        <p role="alert" className="pb-3 text-sm">
+          {SAVE_FAILED}
+        </p>
+      )}
       <textarea
         ref={textarea}
         aria-label="Write"

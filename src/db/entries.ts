@@ -8,12 +8,8 @@ export function newDraft(mode: EntryMode, now: number = Date.now(), id: string =
   return { ...base, promptId: prompt.id, promptText: prompt.text, promptHidden: false }
 }
 
-let persistenceRequested = false
-
-/** Ask the browser not to evict our data. Once per page load; failures are ignored. */
+/** Ask the browser not to evict our data. Failures are ignored. */
 export async function requestPersistence(): Promise<void> {
-  if (persistenceRequested) return
-  persistenceRequested = true
   try {
     await navigator.storage?.persist?.()
   } catch {
@@ -21,16 +17,27 @@ export async function requestPersistence(): Promise<void> {
   }
 }
 
-/** Blank entries are only skipped while they have never been saved. */
-export async function saveEntry(entry: Entry, now: number = Date.now()): Promise<'saved' | 'skipped'> {
-  const result = await db.transaction('rw', db.entries, async () => {
-    if (entry.text.trim() === '' && !(await db.entries.get(entry.id))) return 'skipped' as const
+export type SaveResult = 'saved' | 'skipped' | 'conflict'
+
+/**
+ * Blank entries are only skipped while they have never been saved.
+ * `baseUpdatedAt` is the row version the caller last saw (null = it expects no row yet).
+ * If the stored row is newer, nothing is written and 'conflict' is returned.
+ */
+export async function saveEntry(entry: Entry, now: number = Date.now(), baseUpdatedAt?: number | null): Promise<SaveResult> {
+  return db.transaction('rw', db.entries, async () => {
+    const stored = await db.entries.get(entry.id)
+    if (baseUpdatedAt !== undefined && stored && (baseUpdatedAt === null || stored.updatedAt > baseUpdatedAt)) {
+      return 'conflict'
+    }
+    if (entry.text.trim() === '' && !stored) return 'skipped'
     await db.entries.put({ ...entry, updatedAt: now })
-    return 'saved' as const
+    return 'saved'
   })
-  if (result === 'saved') void requestPersistence()
-  return result
 }
+
+/** Not deleted and not blank: blank rows are emptied entries waiting to be discarded. */
+const isVisible = (e: Entry) => e.deletedAt === undefined && e.text.trim() !== ''
 
 export function getEntry(id: string): Promise<Entry | undefined> {
   return db.entries.get(id)
@@ -38,7 +45,7 @@ export function getEntry(id: string): Promise<Entry | undefined> {
 
 export async function listEntries(): Promise<Entry[]> {
   const all = await db.entries.orderBy('createdAt').reverse().toArray()
-  return all.filter((e) => e.deletedAt === undefined)
+  return all.filter(isVisible)
 }
 
 export async function deleteEntry(id: string, now: number = Date.now()): Promise<void> {
@@ -62,7 +69,7 @@ export async function latestUnfinished(): Promise<Entry | undefined> {
   const latest = await db.entries
     .orderBy('updatedAt')
     .reverse()
-    .filter((e) => e.deletedAt === undefined)
+    .filter(isVisible)
     .first()
   return latest && latest.finishedAt === undefined ? latest : undefined
 }

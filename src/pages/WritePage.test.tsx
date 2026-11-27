@@ -172,3 +172,63 @@ test('Back to start goes to the start page', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Back to start' }))
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
 })
+
+test('a stale tab picks up newer text when it regains focus instead of overwriting it', async () => {
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'old' }, 1)
+  renderAt(`/write/${ID}`)
+  await screen.findByDisplayValue('old')
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'old plus five hundred words' }, 50)
+  fireEvent.focus(window)
+  expect(await screen.findByDisplayValue('old plus five hundred words')).toBeInTheDocument()
+  await userEvent.type(screen.getByRole('textbox', { name: 'Write' }), '!')
+  fireEvent(window, new Event('pagehide'))
+  await waitFor(async () => expect((await getEntry(ID))!.text).toBe('old plus five hundred words!'))
+})
+
+test('a conflicting save keeps both versions', async () => {
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'base' }, 1)
+  const { router } = renderAt(`/write/${ID}`)
+  const box = await screen.findByDisplayValue('base')
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'written elsewhere' }, 50)
+  fireEvent.change(box, { target: { value: 'base and mine' } })
+  fireEvent(window, new Event('pagehide'))
+  await waitFor(async () => {
+    const texts = (await db.entries.toArray()).map((e) => e.text).sort()
+    expect(texts).toEqual(['base and mine', 'written elsewhere'])
+  })
+  expect((await getEntry(ID))!.text).toBe('written elsewhere')
+  await waitFor(() => expect(router.state.location.pathname).not.toBe(`/write/${ID}`))
+})
+
+test('a failed save is reported and retried on the next chance', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  const put = vi.spyOn(db.entries, 'put').mockRejectedValueOnce(new Error('QuotaExceededError'))
+  fireEvent.change(box, { target: { value: 'precious' } })
+  fireEvent(window, new Event('pagehide'))
+  expect(await screen.findByText("Couldn't save. Copy your text somewhere safe.")).toBeInTheDocument()
+  put.mockRestore()
+  fireEvent(window, new Event('pagehide'))
+  await waitFor(async () => expect((await getEntry(ID))?.text).toBe('precious'))
+  await waitFor(() => expect(screen.queryByText("Couldn't save. Copy your text somewhere safe.")).not.toBeInTheDocument())
+})
+
+test('if the database cannot be read, you can still type and are told it will not be saved', async () => {
+  vi.spyOn(db.entries, 'get').mockRejectedValueOnce(new Error('blocked'))
+  renderAt(`/write/${ID}?mode=free`)
+  expect(await screen.findByRole('textbox', { name: 'Write' })).toBeInTheDocument()
+  expect(screen.getByText("Couldn't save. Copy your text somewhere safe.")).toBeInTheDocument()
+})
+
+test('persistent storage is requested on Done, not while typing', async () => {
+  const persist = vi.fn().mockResolvedValue(true)
+  Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+  renderAt(`/write/${ID}?mode=free`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'words')
+  fireEvent(window, new Event('pagehide'))
+  await waitFor(async () => expect((await getEntry(ID))?.text).toBe('words'))
+  expect(persist).not.toHaveBeenCalled()
+  await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+  await screen.findByText('You wrote 1 word in under a minute.')
+  expect(persist).toHaveBeenCalled()
+})

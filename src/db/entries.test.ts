@@ -88,3 +88,32 @@ test('latestUnfinished ignores tombstoned entries', async () => {
   await deleteEntry(b.id, 3)
   expect((await latestUnfinished())!.id).toBe(a.id)
 })
+
+test('blank saved entries never show in history or as Continue', async () => {
+  const a = newDraft('free', 1)
+  await saveEntry({ ...a, text: 'real' }, 1)
+  const b = newDraft('free', 2)
+  await saveEntry({ ...b, text: 'x' }, 2)
+  await saveEntry({ ...b, text: '  ' }, 3)
+  expect((await listEntries()).map((e) => e.id)).toEqual([a.id])
+  expect((await latestUnfinished())?.id).toBe(a.id)
+})
+
+test('saveEntry refuses to overwrite a row that changed since the caller last saw it', async () => {
+  const d = newDraft('free', 1)
+  expect(await saveEntry({ ...d, text: 'v1' }, 10, null)).toBe('saved')
+  await saveEntry({ ...d, text: 'newer from another tab' }, 20)
+  expect(await saveEntry({ ...d, text: 'stale' }, 30, 10)).toBe('conflict')
+  expect((await getEntry(d.id))!.text).toBe('newer from another tab')
+  expect(await saveEntry({ ...d, text: 'current' }, 40, 20)).toBe('saved')
+  const other = newDraft('free', 1)
+  await saveEntry({ ...other, text: 'exists' }, 5)
+  expect(await saveEntry({ ...other, text: 'expected no row' }, 6, null)).toBe('conflict')
+})
+
+test('saving does not ask for persistent storage (no prompt mid-sentence)', async () => {
+  const persist = vi.fn().mockResolvedValue(true)
+  Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+  await saveEntry({ ...newDraft('free'), text: 'typing' })
+  expect(persist).not.toHaveBeenCalled()
+})
