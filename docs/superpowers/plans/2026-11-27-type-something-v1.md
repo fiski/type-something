@@ -173,7 +173,7 @@ expect(doneCopy({ isNew: false, wordsAdded: 0, totalWords: 40, activeMs: 0 }).he
 const now = new Date(2026, 10, 27, 15).getTime()
 expect(dayLabel(new Date(2026, 10, 27, 1).getTime(), now)).toBe('Today')
 expect(dayLabel(new Date(2026, 10, 26, 23).getTime(), now)).toBe('Yesterday')
-expect(dayLabel(new Date(2026, 10, 24, 9).getTime(), now)).toBe('Mon 24 Nov')
+expect(dayLabel(new Date(2026, 10, 24, 9).getTime(), now)).toBe('Tue 24 Nov')
 expect(dayLabel(new Date(2025, 10, 24, 9).getTime(), now)).toBe('Mon 24 Nov 2025')
 // prefs
 expect(getFont()).toBe('duo'); setFont('mono'); expect(getFont()).toBe('mono')
