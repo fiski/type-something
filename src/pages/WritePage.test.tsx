@@ -180,7 +180,7 @@ test('on a desktop, controls stay hidden while typing until the mouse moves', as
   expect(controls).toHaveAttribute('data-faded', 'false')
 })
 
-test('the canvas shows prompt controls and the font switch', async () => {
+test('the canvas shows prompt controls and the settings sheet', async () => {
   renderAt(`/write/${ID}?mode=prompted`)
   await screen.findByRole('textbox', { name: 'Write' })
   expect(screen.getByRole('button', { name: 'hide' })).toBeInTheDocument()
