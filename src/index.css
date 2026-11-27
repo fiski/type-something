@@ -4,6 +4,7 @@
   --color-bg: #F7F7F7;
   --color-fg: #191919;
   --color-muted: rgb(25 25 25 / 0.45);
+  --color-dim: #8C8C8C;
   --animate-fade-in: fade-in 400ms ease-out both;
 
   @keyframes fade-in {
