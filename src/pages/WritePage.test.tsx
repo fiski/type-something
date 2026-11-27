@@ -149,3 +149,26 @@ test('the canvas shows prompt controls and the font switch', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'hide' }))
   expect(screen.queryByText(promptOfTheDay(new Date()).text)).not.toBeInTheDocument()
 })
+
+test('Keep typing returns to the text; a second Done counts only the new words', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'one two')
+  await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+  expect(await screen.findByText("It's saved. You can always come back and type more.")).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Keep typing' }))
+  const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
+  expect(box).toHaveFocus()
+  expect(box.selectionStart).toBe('one two'.length)
+  await userEvent.type(box, ' three')
+  await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+  expect(await screen.findByText('You added 1 word in under a minute.')).toBeInTheDocument()
+  expect(screen.getByText('3 words in total.')).toBeInTheDocument()
+})
+
+test('Back to start goes to the start page', async () => {
+  const { router } = renderAt(`/write/${ID}?mode=free`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'hello')
+  await userEvent.click(screen.getByRole('button', { name: 'Done' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Back to start' }))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+})

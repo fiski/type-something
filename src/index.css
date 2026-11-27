@@ -4,6 +4,20 @@
   --color-bg: #F7F7F7;
   --color-fg: #191919;
   --color-muted: rgb(25 25 25 / 0.45);
+  --animate-fade-in: fade-in 400ms ease-out both;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 :root {

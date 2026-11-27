@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptBar } from '../components/PromptBar'
 import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
-import { doneCopy, type DoneStats } from '../lib/doneCopy'
+import type { DoneStats } from '../lib/doneCopy'
 import { countWords } from '../lib/words'
 
 export const SAVE_DELAY_MS = 400
@@ -159,23 +160,7 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
     setDone(null)
   }
 
-  if (done) {
-    const copy = doneCopy(done)
-    return (
-      <section className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-4 px-6">
-        <p className="text-2xl">{copy.headline}</p>
-        {copy.total && <p className="text-muted">{copy.total}</p>}
-        <div className="mt-6 flex gap-6">
-          <button type="button" onClick={keepTyping}>
-            Keep typing
-          </button>
-          <button type="button" onClick={() => navigate('/')}>
-            Back to start
-          </button>
-        </div>
-      </section>
-    )
-  }
+  if (done) return <DoneScreen stats={done} onKeepTyping={keepTyping} onBack={() => navigate('/')} />
 
   const fadeClass = `transition-opacity duration-500 ${faded ? 'opacity-10' : 'opacity-100'}`
 
