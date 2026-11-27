@@ -43,6 +43,18 @@ test('uses instant scrolling when the user prefers reduced motion', () => {
   expect(scrollTo).toHaveBeenCalledWith({ top: 355, behavior: 'instant' })
 })
 
+test('can be asked to jump at once, for a caret that was not just typed', () => {
+  vi.stubGlobal('innerHeight', 800)
+  vi.stubGlobal('scrollY', 100)
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const caret = document.createElement('span')
+  vi.spyOn(caret, 'getBoundingClientRect').mockReturnValue({ top: 600, height: 30 } as DOMRect)
+
+  scrollCaretToLine(caret, { instant: true })
+
+  expect(scrollTo).toHaveBeenCalledWith({ top: 355, behavior: 'instant' })
+})
+
 test('uses the visual viewport when present', () => {
   vi.stubGlobal('innerHeight', 800)
   vi.stubGlobal('scrollY', 100)

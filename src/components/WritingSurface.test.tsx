@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createRef, useRef, useState } from 'react'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WritingPrefs } from '../lib/prefs'
 import { WritingSurface } from './WritingSurface'
@@ -14,11 +14,13 @@ function Harness({
   prefs = OFF,
   onCaretMove,
   caretRef = createRef<HTMLSpanElement>(),
+  recentreRef,
 }: {
   initial?: string
   prefs?: WritingPrefs
   onCaretMove?: () => void
   caretRef?: React.RefObject<HTMLSpanElement | null>
+  recentreRef?: React.RefObject<(() => void) | null>
 }) {
   const [value, setValue] = useState(initial)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -32,6 +34,7 @@ function Harness({
       textareaRef={textareaRef}
       caretRef={caretRef}
       onCaretMove={onCaretMove}
+      recentreRef={recentreRef}
     />
   )
 }
@@ -138,5 +141,39 @@ describe('WritingSurface', () => {
     expect(screen.getByRole('textbox')).toBe(box)
     expect(box.selectionStart).toBe(7)
     expect(box.selectionEnd).toBe(7)
+  })
+
+  it('recentre reports an instant caret move from where the textarea caret is, with the marker there', () => {
+    const caretRef = createRef<HTMLSpanElement>()
+    const recentreRef = createRef<() => void>()
+    const seen: string[] = []
+    const onCaretMove = vi.fn(() => {
+      const range = document.createRange()
+      range.selectNodeContents(screen.getByTestId('mirror'))
+      range.setEndBefore(caretRef.current!)
+      seen.push(range.toString())
+    })
+    render(
+      <Harness
+        initial="One. Two."
+        prefs={{ ...OFF, focus: 'typewriter' }}
+        onCaretMove={onCaretMove}
+        caretRef={caretRef}
+        recentreRef={recentreRef}
+      />,
+    )
+    ;(screen.getByRole('textbox') as HTMLTextAreaElement).setSelectionRange(4, 4)
+    act(() => recentreRef.current!())
+    expect(onCaretMove).toHaveBeenCalledTimes(1)
+    expect(onCaretMove).toHaveBeenCalledWith({ instant: true })
+    expect(seen).toEqual(['One.'])
+  })
+
+  it('recentre does nothing with focus off', () => {
+    const recentreRef = createRef<() => void>()
+    const onCaretMove = vi.fn()
+    render(<Harness initial="abc" onCaretMove={onCaretMove} recentreRef={recentreRef} />)
+    act(() => recentreRef.current?.())
+    expect(onCaretMove).not.toHaveBeenCalled()
   })
 })

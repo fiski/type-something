@@ -13,8 +13,11 @@ export function typewriterScrollY(m: {
   return Math.max(0, y)
 }
 
-/** Scrolls the page so the caret sits on the typewriter line. Instant when reduced motion is preferred. */
-export function scrollCaretToLine(caret: HTMLElement): void {
+/**
+ * Scrolls the page so the caret sits on the typewriter line. Instant when reduced motion is preferred, or when asked:
+ * a caret that was not just typed (an entry opening, settings closing) jumps into place rather than gliding.
+ */
+export function scrollCaretToLine(caret: HTMLElement, { instant = false }: { instant?: boolean } = {}): void {
   const rect = caret.getBoundingClientRect()
   const vv = window.visualViewport
   const top = typewriterScrollY({
@@ -25,5 +28,5 @@ export function scrollCaretToLine(caret: HTMLElement): void {
     viewHeight: vv?.height ?? window.innerHeight,
   })
   const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  window.scrollTo({ top, behavior: reduce ? 'instant' : 'smooth' })
+  window.scrollTo({ top, behavior: instant || reduce ? 'instant' : 'smooth' })
 }

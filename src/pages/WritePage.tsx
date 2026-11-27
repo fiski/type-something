@@ -9,7 +9,7 @@ import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
-import { isCentred, useWritingPrefs } from '../lib/prefs'
+import { isCentred, useFont, useWritingPrefs } from '../lib/prefs'
 import { scrollCaretToLine } from '../lib/typewriter'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
@@ -91,6 +91,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const wide = useMediaQuery(WIDE_QUERY)
   const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
   const [prefs] = useWritingPrefs()
+  const font = useFont()
+  const centred = isCentred(prefs)
   const [settingsOpen, setSettingsOpen] = useState(false)
 
   const entryRef = useRef(initial)
@@ -99,6 +101,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const textarea = useRef<HTMLTextAreaElement>(null)
   const caret = useRef<HTMLSpanElement>(null)
+  const recentre = useRef<() => void>(null)
   // The selection the text had when the settings opened, given back when they close.
   const savedSelection = useRef({ start: 0, end: 0 })
   // Per-session baseline for the Done screen; reset by "Keep typing".
@@ -227,6 +230,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     el.setSelectionRange(el.value.length, el.value.length)
   }, [done, wide])
 
+  // Centred, the caret's line belongs on the typewriter line from the start, not after the first keystroke.
+  // Again whenever the line can have moved without typing: focus turned on, another font, another layout.
+  useLayoutEffect(() => {
+    if (!done && centred) recentre.current?.()
+  }, [done, wide, centred, font])
+
   const onInput = (text: string) => {
     session.current.timer.tick(Date.now())
     update({ text })
@@ -266,6 +275,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     // Where the page was is where they left it: no scroll to bring the textarea into view.
     el.focus({ preventScroll: true })
     el.setSelectionRange(savedSelection.current.start, savedSelection.current.end)
+    // Whatever changed in the settings, the caret's line is back on the typewriter line.
+    recentre.current?.()
   }, [])
 
   const keepTyping = () => {
@@ -280,7 +291,6 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
   // Focus (any kind) centres the typing line: room above and below, so the first and last lines can reach it.
   // Prompt and text move together.
-  const centred = isCentred(prefs)
   const columnPadding = centred ? 'pt-[45dvh] pb-[55dvh]' : ''
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)
@@ -308,9 +318,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       prefs={prefs}
       textareaRef={textarea}
       caretRef={caret}
-      onCaretMove={() => {
-        if (centred && caret.current) scrollCaretToLine(caret.current)
+      onCaretMove={(how) => {
+        if (centred && caret.current) scrollCaretToLine(caret.current, how)
       }}
+      recentreRef={recentre}
     />
   )
   const doneButton = (

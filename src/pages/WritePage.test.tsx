@@ -242,10 +242,43 @@ test('typewriter scrolls the caret line on typing', async () => {
   scrollTo.mockRestore()
 })
 
+const instant = expect.objectContaining({ behavior: 'instant' })
+
+test('opening an existing entry centres the caret line at once', async () => {
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'already here' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}`)
+  await screen.findByDisplayValue('already here')
+  expect(scrollTo).toHaveBeenCalledWith(instant)
+  scrollTo.mockRestore()
+})
+
+test('closing the settings centres the caret line again at once', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'hello')
+  await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
+  scrollTo.mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'close' }))
+  expect(scrollTo).toHaveBeenCalledWith(instant)
+  scrollTo.mockRestore()
+})
+
+test('with focus off, opening an entry does not scroll', async () => {
+  setWritingPrefs({ focus: 'off' })
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'already here' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}`)
+  await screen.findByDisplayValue('already here')
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
 test('typewriter does not scroll on a mouse click into the text', async () => {
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   renderAt(`/write/${ID}?mode=free`)
   const box = await screen.findByRole('textbox', { name: 'Write' })
+  scrollTo.mockClear() // opening centres once, at once; the click itself must not scroll
   await userEvent.pointer({ keys: '[MouseLeft]', target: box })
   expect(scrollTo).not.toHaveBeenCalled()
   scrollTo.mockRestore()

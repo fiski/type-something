@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react'
-import type { KeyboardEvent, ReactNode, RefObject, SyntheticEvent } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import type { KeyboardEvent, ReactNode, Ref, RefObject, SyntheticEvent } from 'react'
 import { focusSpan } from '../lib/focusSpan'
 import { dimUnit, isCentred, type WritingPrefs } from '../lib/prefs'
 
@@ -11,7 +11,10 @@ type Props = {
   prefs: WritingPrefs
   textareaRef: RefObject<HTMLTextAreaElement | null>
   caretRef: RefObject<HTMLSpanElement | null>
-  onCaretMove?: () => void
+  /** The caret moved by keyboard (glide to it), or a re-centre was asked for (`instant`: jump to it). */
+  onCaretMove?: (how: { instant: boolean }) => void
+  /** Set to a function that re-centres on the textarea's caret now, for a caret that was not just typed. */
+  recentreRef?: Ref<() => void>
 }
 
 // The plain textarea, exactly as the write page had it before focus existed.
@@ -30,14 +33,16 @@ export function WritingSurface({
   textareaRef,
   caretRef,
   onCaretMove,
+  recentreRef,
 }: Props) {
   const [sel, setSel] = useState({ start: 0, end: 0 })
-  const caretMoved = useRef(false)
-  // Report a keyboard caret move only once the mirror has re-rendered, so the marker is already in place.
+  const caretMoved = useRef<'smooth' | 'instant' | null>(null)
+  // Report a caret move only once the mirror has re-rendered, so the marker is already in place.
   useLayoutEffect(() => {
-    if (!caretMoved.current) return
-    caretMoved.current = false
-    onCaretMove?.()
+    const how = caretMoved.current
+    if (!how) return
+    caretMoved.current = null
+    onCaretMove?.({ instant: how === 'instant' })
   })
   // Every kind of focus centres the typing line, which needs the mirror to measure where the caret is.
   const layered = isCentred(prefs)
@@ -49,6 +54,18 @@ export function WritingSurface({
     if (layered && box) setSel({ start: box.selectionStart, end: box.selectionEnd })
   }, [layered, textareaRef])
 
+  // Pick up the textarea's caret and report it as moved, instantly. Always a fresh object, so this commits a render.
+  useImperativeHandle(
+    recentreRef,
+    () => () => {
+      const box = textareaRef.current
+      if (!layered || !box) return
+      caretMoved.current = 'instant'
+      setSel({ start: box.selectionStart, end: box.selectionEnd })
+    },
+    [layered, textareaRef],
+  )
+
   const track = (e: SyntheticEvent<HTMLTextAreaElement>) => {
     const { selectionStart, selectionEnd } = e.currentTarget
     setSel((prev) => (prev.start === selectionStart && prev.end === selectionEnd ? prev : { start: selectionStart, end: selectionEnd }))
@@ -56,7 +73,7 @@ export function WritingSurface({
   // Keyboard input and navigation only: a pointer selection must not scroll the page under the mouse.
   // Always a fresh object, so this commits a render and the flag is spent now, never on a later pointer selection.
   const trackAndMove = (e: SyntheticEvent<HTMLTextAreaElement>) => {
-    caretMoved.current = true
+    if (caretMoved.current !== 'instant') caretMoved.current = 'smooth'
     setSel({ start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd })
   }
 
