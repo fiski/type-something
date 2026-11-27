@@ -1,0 +1,109 @@
+/* iA Writer Mono, Duo & Quattro — SIL Open Font License, see each folder's LICENSE.md */
+
+@font-face {
+  font-family: "iA Writer Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ia-writer-mono/Webfonts/iAWriterMonoS-Regular.woff2") format("woff2"),
+       url("ia-writer-mono/Webfonts/iAWriterMonoS-Regular.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ia-writer-mono/Webfonts/iAWriterMonoS-Italic.woff2") format("woff2"),
+       url("ia-writer-mono/Webfonts/iAWriterMonoS-Italic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ia-writer-mono/Webfonts/iAWriterMonoS-Bold.woff2") format("woff2"),
+       url("ia-writer-mono/Webfonts/iAWriterMonoS-Bold.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ia-writer-mono/Webfonts/iAWriterMonoS-BoldItalic.woff2") format("woff2"),
+       url("ia-writer-mono/Webfonts/iAWriterMonoS-BoldItalic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Duo";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ia-writer-duo/Webfonts/iAWriterDuoS-Regular.woff2") format("woff2"),
+       url("ia-writer-duo/Webfonts/iAWriterDuoS-Regular.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Duo";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ia-writer-duo/Webfonts/iAWriterDuoS-Italic.woff2") format("woff2"),
+       url("ia-writer-duo/Webfonts/iAWriterDuoS-Italic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Duo";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ia-writer-duo/Webfonts/iAWriterDuoS-Bold.woff2") format("woff2"),
+       url("ia-writer-duo/Webfonts/iAWriterDuoS-Bold.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Duo";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ia-writer-duo/Webfonts/iAWriterDuoS-BoldItalic.woff2") format("woff2"),
+       url("ia-writer-duo/Webfonts/iAWriterDuoS-BoldItalic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ia-writer-quattro/Webfonts/iAWriterQuattroS-Regular.woff2") format("woff2"),
+       url("ia-writer-quattro/Webfonts/iAWriterQuattroS-Regular.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("ia-writer-quattro/Webfonts/iAWriterQuattroS-Italic.woff2") format("woff2"),
+       url("ia-writer-quattro/Webfonts/iAWriterQuattroS-Italic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ia-writer-quattro/Webfonts/iAWriterQuattroS-Bold.woff2") format("woff2"),
+       url("ia-writer-quattro/Webfonts/iAWriterQuattroS-Bold.woff") format("woff");
+}
+
+@font-face {
+  font-family: "iA Writer Quattro";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("ia-writer-quattro/Webfonts/iAWriterQuattroS-BoldItalic.woff2") format("woff2"),
+       url("ia-writer-quattro/Webfonts/iAWriterQuattroS-BoldItalic.woff") format("woff");
+}
