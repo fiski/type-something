@@ -3,10 +3,14 @@ import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptBar, PromptControls, PromptText } from '../components/PromptBar'
+import { SettingsPanel, SettingsSheet, WritingToggles } from '../components/WritingSettings'
+import { WritingSurface } from '../components/WritingSurface'
 import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
+import { useWritingPrefs } from '../lib/prefs'
+import { scrollCaretToLine } from '../lib/typewriter'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
 
@@ -81,12 +85,17 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const [keyboardInset, setKeyboardInset] = useState(0)
   const wide = useMediaQuery(WIDE_QUERY)
   const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
+  const [prefs] = useWritingPrefs()
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const entryRef = useRef(initial)
   const dirty = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const textarea = useRef<HTMLTextAreaElement>(null)
+  const caret = useRef<HTMLSpanElement>(null)
+  // The selection the text had when the settings opened, given back when they close.
+  const savedSelection = useRef({ start: 0, end: 0 })
   // Per-session baseline for the Done screen; reset by "Keep typing".
   const session = useRef({ isNew: openedAsNew, startWords: countWords(initial.text), timer: createActiveTimer() })
   // The stored version this tab last saw (null: no row yet). Guards against overwriting newer text from another tab.
@@ -233,6 +242,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     setDone({ isNew, wordsAdded: Math.max(0, totalWords - startWords), totalWords, activeMs: elapsed })
   }
 
+  const openSettings = () => {
+    const el = textarea.current
+    if (el) savedSelection.current = { start: el.selectionStart, end: el.selectionEnd }
+    setSettingsOpen(true)
+  }
+
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false)
+    const el = textarea.current
+    if (!el) return
+    // Where the page was is where they left it: no scroll to bring the textarea into view.
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(savedSelection.current.start, savedSelection.current.end)
+  }, [])
+
   const keepTyping = () => {
     session.current = { isNew: false, startWords: countWords(entryRef.current.text), timer: createActiveTimer() }
     setDone(null)
@@ -240,7 +264,11 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   if (done) return <DoneScreen stats={done} onKeepTyping={keepTyping} onBack={() => navigate('/')} />
 
-  const fadeClass = `transition-opacity duration-500 ${!faded ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
+  // Never fade the controls out from under open settings.
+  const hidden = faded && !settingsOpen
+  const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
+  // Typewriter: room above and below, so the first and last lines can reach the typewriter line. Prompt and text move together.
+  const columnPadding = prefs.typewriter ? 'pt-[45dvh] pb-[55dvh]' : ''
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)
     textarea.current?.focus()
@@ -251,11 +279,9 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     </p>
   )
   const writingArea = (
-    <textarea
-      ref={textarea}
-      aria-label="Write"
+    <WritingSurface
       value={entry.text}
-      onChange={(e) => onInput(e.target.value)}
+      onChange={onInput}
       onBlur={() => {
         setFaded(false)
         void flush()
@@ -266,12 +292,32 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           void finish()
         }
       }}
-      className="w-full flex-1 resize-none bg-transparent pb-32 text-xl leading-relaxed outline-none"
+      prefs={prefs}
+      textareaRef={textarea}
+      caretRef={caret}
+      onCaretMove={() => {
+        if (prefs.typewriter && caret.current) scrollCaretToLine(caret.current)
+      }}
     />
   )
   const doneButton = (
     <button type="button" onClick={() => void finish()} className="text-muted hover:text-fg">
       Done
+    </button>
+  )
+
+  const settingsButton = (
+    <button
+      type="button"
+      aria-label="Writing settings"
+      aria-expanded={settingsOpen}
+      // The panel closes on any mousedown outside it. Keep this button's mousedown from reaching it,
+      // so a click here toggles the panel shut instead of closing and reopening it.
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={() => (settingsOpen ? closeSettings() : openSettings())}
+      className="hover:text-fg"
+    >
+      Aa
     </button>
   )
 
@@ -281,16 +327,22 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       <>
         <header
           data-testid="controls"
-          data-faded={faded}
+          data-faded={hidden}
+          // Fixed, so it is also the containing block that places the settings panel under its right edge.
           className={`text-muted fixed inset-x-0 top-0 z-10 flex items-baseline justify-between gap-6 px-6 py-5 ${fadeClass}`}
         >
-          <FontSwitch />
+          <div className="flex items-baseline gap-6">
+            <FontSwitch />
+            <WritingToggles />
+            <span className="text-sm">{settingsButton}</span>
+          </div>
           <div className="flex items-baseline gap-8">
             <PromptControls entry={entry} onChange={onPromptChange} />
             <span className="text-sm">{doneButton}</span>
           </div>
+          {settingsOpen && <SettingsPanel onClose={closeSettings} />}
         </header>
-        <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 pt-20">
+        <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding || 'pt-20'}`}>
           <PromptText entry={entry} className="pb-6" />
           {saveFailedLine}
           {writingArea}
@@ -300,20 +352,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6">
-      <header data-testid="controls" data-faded={faded} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
+    <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}>
+      <header data-testid="controls" data-faded={hidden} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
         <PromptBar entry={entry} onChange={onPromptChange} />
       </header>
       {saveFailedLine}
       {writingArea}
       <footer
-        data-faded={faded}
+        data-faded={hidden}
         className={`text-muted fixed inset-x-0 mx-auto flex max-w-[66ch] items-baseline justify-between px-6 ${fadeClass}`}
         style={{ bottom: `calc(1.5rem + ${keyboardInset}px)` }}
       >
-        <FontSwitch />
+        {settingsButton}
         {doneButton}
       </footer>
+      {settingsOpen && <SettingsSheet onClose={closeSettings} />}
     </div>
   )
 }
