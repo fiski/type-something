@@ -1,0 +1,127 @@
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { ImportError, exportAll, importFromText } from '../db/backup'
+import type { Entry } from '../db/db'
+import { deleteEntry, listEntries } from '../db/entries'
+import { dayLabel } from '../lib/dates'
+import { countWords, firstLine } from '../lib/words'
+
+function groupByDay(entries: Entry[], now: number): [string, Entry[]][] {
+  const groups = new Map<string, Entry[]>()
+  for (const entry of entries) {
+    const label = dayLabel(entry.createdAt, now)
+    groups.set(label, [...(groups.get(label) ?? []), entry])
+  }
+  return [...groups]
+}
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+async function download() {
+  const { filename, blob } = await exportAll()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  // Revoking synchronously can cancel the download in some browsers.
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+export function HistoryPage() {
+  const entries = useLiveQuery(listEntries)
+  const [status, setStatus] = useState('')
+  const fileInput = useRef<HTMLInputElement>(null)
+
+  const onImport = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const { added, updated } = await importFromText(await file.text())
+      const n = added + updated
+      setStatus(`Imported ${n} ${n === 1 ? 'entry' : 'entries'}.`)
+    } catch (e) {
+      setStatus(e instanceof ImportError ? e.message : "Couldn't read that file.")
+    } finally {
+      if (fileInput.current) fileInput.current.value = ''
+    }
+  }
+
+  const onDelete = async (entry: Entry) => {
+    if (window.confirm(`Delete "${firstLine(entry.text, 40)}"? This can't be undone.`)) await deleteEntry(entry.id)
+  }
+
+  return (
+    <main className="mx-auto min-h-dvh max-w-[66ch] px-6 py-10">
+      <header className="text-muted mb-12 flex items-baseline justify-between">
+        <Link to="/" className="hover:text-fg">
+          Back
+        </Link>
+        <h1 className="text-fg">History</h1>
+        <span className="w-10" aria-hidden />
+      </header>
+
+      {entries?.length === 0 && (
+        <p className="text-muted">
+          Nothing here yet.{' '}
+          <Link to="/" className="text-fg underline underline-offset-4">
+            Start writing
+          </Link>
+        </p>
+      )}
+
+      {entries &&
+        groupByDay(entries, Date.now()).map(([label, group]) => (
+          <section key={label} className="mb-12">
+            <h2 className="text-muted mb-4 text-sm">{label}</h2>
+            <ul className="flex flex-col gap-6">
+              {group.map((entry) => (
+                <li key={entry.id} className="group flex items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <Link to={`/write/${entry.id}`} className="block truncate hover:opacity-60">
+                      {firstLine(entry.text) || '…'}
+                    </Link>
+                    <p className="text-muted mt-1 text-sm">
+                      <span>{plural(countWords(entry.text), 'word')}</span>
+                      {entry.promptText && !entry.promptHidden && (
+                        <>
+                          {' · '}
+                          <span>{entry.promptText}</span>
+                        </>
+                      )}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void onDelete(entry)}
+                    className="text-muted hover:text-fg shrink-0 text-sm opacity-60 group-hover:opacity-100"
+                  >
+                    Delete
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+
+      <footer className="text-muted mt-16 flex flex-wrap items-baseline gap-6 text-sm">
+        <button type="button" onClick={() => void download()} className="hover:text-fg">
+          Export all
+        </button>
+        <button type="button" onClick={() => fileInput.current?.click()} className="hover:text-fg">
+          Import
+        </button>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="application/json,.json"
+          aria-label="Import file"
+          className="sr-only"
+          tabIndex={-1}
+          onChange={(e) => void onImport(e.target.files?.[0])}
+        />
+        {status && <p role="status">{status}</p>}
+      </footer>
+    </main>
+  )
+}
