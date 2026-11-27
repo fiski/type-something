@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { getWritingPrefs, resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
-import { SettingsSheet, WritingSettings, WritingToggles } from './WritingSettings'
+import { SettingsPanel, SettingsSheet, WritingSettings, WritingToggles } from './WritingSettings'
 
 afterEach(() => {
   cleanup()
@@ -53,6 +53,16 @@ describe('WritingSettings', () => {
     render(<SettingsSheet onClose={c} />)
     await userEvent.click(screen.getByTestId('scrim'))
     expect(c).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SettingsSheet and SettingsPanel', () => {
+  it('the phone sheet is modal; the desktop panel is not', () => {
+    const { unmount } = render(<SettingsSheet onClose={() => {}} />)
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
+    unmount()
+    render(<SettingsPanel onClose={() => {}} />)
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-modal')
   })
 })
 

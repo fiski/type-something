@@ -104,8 +104,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
   return (
     <div
       ref={ref}
+      // Not modal: the text and the bar stay usable around it, and it closes on any click outside.
       role="dialog"
-      aria-modal="true"
       aria-label="Writing settings"
       // Under the Aa button, its text in line with "Aa", at the bar's lower edge (the bar's py-5); full-size text again.
       className="bg-bg absolute top-full -left-5 z-10 mt-5 w-80 rounded-lg px-5 py-4 text-base shadow-[0_4px_24px_rgb(25_25_25/0.12)]"
