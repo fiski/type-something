@@ -1,0 +1,512 @@
+[
+  {
+    "id": "what-is-something-youve-changed-your-mind",
+    "category": "question",
+    "text": "What is something you've changed your mind about?"
+  },
+  {
+    "id": "what-does-a-good-day-look-like",
+    "category": "question",
+    "text": "What does a good day look like for you right now?"
+  },
+  {
+    "id": "what-are-you-looking-forward-to-this",
+    "category": "question",
+    "text": "What are you looking forward to this week?"
+  },
+  {
+    "id": "what-is-taking-up-most-of-your",
+    "category": "question",
+    "text": "What is taking up most of your thoughts lately?"
+  },
+  {
+    "id": "what-would-you-do-with-a-free",
+    "category": "question",
+    "text": "What would you do with a free afternoon and no plans?"
+  },
+  {
+    "id": "what-is-something-you-want-to-learn",
+    "category": "question",
+    "text": "What is something you want to learn, and why?"
+  },
+  {
+    "id": "what-do-you-wish-more-people-asked",
+    "category": "question",
+    "text": "What do you wish more people asked you about?"
+  },
+  {
+    "id": "what-is-a-small-habit-that-makes",
+    "category": "question",
+    "text": "What is a small habit that makes your days better?"
+  },
+  {
+    "id": "what-does-home-mean-to-you-today",
+    "category": "question",
+    "text": "What does home mean to you today?"
+  },
+  {
+    "id": "what-is-something-you-are-quietly-proud",
+    "category": "question",
+    "text": "What is something you are quietly proud of?"
+  },
+  {
+    "id": "what-would-you-tell-yourself-from-a",
+    "category": "question",
+    "text": "What would you tell yourself from a year ago?"
+  },
+  {
+    "id": "what-feels-unfinished-in-your-life-right",
+    "category": "question",
+    "text": "What feels unfinished in your life right now?"
+  },
+  {
+    "id": "what-is-the-best-advice-you-have",
+    "category": "question",
+    "text": "What is the best advice you have ever been given?"
+  },
+  {
+    "id": "what-do-you-do-when-you-need",
+    "category": "question",
+    "text": "What do you do when you need to calm down?"
+  },
+  {
+    "id": "what-is-something-you-keep-putting-off",
+    "category": "question",
+    "text": "What is something you keep putting off?"
+  },
+  {
+    "id": "who-do-you-think-about-more-than",
+    "category": "question",
+    "text": "Who do you think about more than you tell them?"
+  },
+  {
+    "id": "what-makes-a-place-feel-like-yours",
+    "category": "question",
+    "text": "What makes a place feel like yours?"
+  },
+  {
+    "id": "describe-a-meal-you-still-remember",
+    "category": "memory",
+    "text": "Describe a meal you still remember."
+  },
+  {
+    "id": "write-about-the-first-place-you-lived",
+    "category": "memory",
+    "text": "Write about the first place you lived."
+  },
+  {
+    "id": "what-is-a-smell-that-takes-you",
+    "category": "memory",
+    "text": "What is a smell that takes you somewhere else?"
+  },
+  {
+    "id": "write-about-a-teacher-you-remember",
+    "category": "memory",
+    "text": "Write about a teacher you remember."
+  },
+  {
+    "id": "describe-a-summer-that-felt-different",
+    "category": "memory",
+    "text": "Describe a summer that felt different."
+  },
+  {
+    "id": "write-about-a-time-you-got-lost",
+    "category": "memory",
+    "text": "Write about a time you got lost."
+  },
+  {
+    "id": "what-is-a-song-tied-to-a",
+    "category": "memory",
+    "text": "What is a song tied to a specific moment for you?"
+  },
+  {
+    "id": "write-about-a-friend-you-lost-touch",
+    "category": "memory",
+    "text": "Write about a friend you lost touch with."
+  },
+  {
+    "id": "describe-a-room-from-your-childhood-in",
+    "category": "memory",
+    "text": "Describe a room from your childhood in detail."
+  },
+  {
+    "id": "write-about-the-last-time-you-laughed",
+    "category": "memory",
+    "text": "Write about the last time you laughed until it hurt."
+  },
+  {
+    "id": "what-is-a-small-kindness-someone-once",
+    "category": "memory",
+    "text": "What is a small kindness someone once showed you?"
+  },
+  {
+    "id": "write-about-a-trip-that-didnt-go",
+    "category": "memory",
+    "text": "Write about a trip that didn't go as planned."
+  },
+  {
+    "id": "describe-something-you-used-to-collect",
+    "category": "memory",
+    "text": "Describe something you used to collect."
+  },
+  {
+    "id": "write-about-a-time-you-were-brave",
+    "category": "memory",
+    "text": "Write about a time you were brave."
+  },
+  {
+    "id": "what-is-the-earliest-thing-you-remember",
+    "category": "memory",
+    "text": "What is the earliest thing you remember?"
+  },
+  {
+    "id": "write-about-an-object-you-have-kept",
+    "category": "memory",
+    "text": "Write about an object you have kept for years."
+  },
+  {
+    "id": "describe-a-winter-morning-you-remember",
+    "category": "memory",
+    "text": "Describe a winter morning you remember."
+  },
+  {
+    "id": "what-did-you-notice-on-the-way",
+    "category": "observation",
+    "text": "What did you notice on the way here?"
+  },
+  {
+    "id": "describe-the-view-from-where-you-are",
+    "category": "observation",
+    "text": "Describe the view from where you are sitting."
+  },
+  {
+    "id": "what-sounds-can-you-hear-right-now",
+    "category": "observation",
+    "text": "What sounds can you hear right now?"
+  },
+  {
+    "id": "describe-the-light-in-the-room",
+    "category": "observation",
+    "text": "Describe the light in the room."
+  },
+  {
+    "id": "write-about-the-last-stranger-you-noticed",
+    "category": "observation",
+    "text": "Write about the last stranger you noticed."
+  },
+  {
+    "id": "what-is-on-your-desk-and-why",
+    "category": "observation",
+    "text": "What is on your desk, and why is it there?"
+  },
+  {
+    "id": "describe-the-weather-without-naming-it",
+    "category": "observation",
+    "text": "Describe the weather without naming it."
+  },
+  {
+    "id": "what-has-changed-in-your-street-lately",
+    "category": "observation",
+    "text": "What has changed in your street lately?"
+  },
+  {
+    "id": "describe-your-hands",
+    "category": "observation",
+    "text": "Describe your hands."
+  },
+  {
+    "id": "what-is-the-most-interesting-thing-you",
+    "category": "observation",
+    "text": "What is the most interesting thing you saw today?"
+  },
+  {
+    "id": "describe-the-last-thing-you-ate-slowly",
+    "category": "observation",
+    "text": "Describe the last thing you ate, slowly."
+  },
+  {
+    "id": "what-does-this-season-smell-like",
+    "category": "observation",
+    "text": "What does this season smell like?"
+  },
+  {
+    "id": "describe-a-person-you-see-often-but",
+    "category": "observation",
+    "text": "Describe a person you see often but never talk to."
+  },
+  {
+    "id": "what-is-the-quietest-place-you-know",
+    "category": "observation",
+    "text": "What is the quietest place you know?"
+  },
+  {
+    "id": "write-about-something-you-walked-past-a",
+    "category": "observation",
+    "text": "Write about something you walked past a hundred times."
+  },
+  {
+    "id": "describe-what-is-outside-the-nearest-window",
+    "category": "observation",
+    "text": "Describe what is outside the nearest window."
+  },
+  {
+    "id": "what-colours-have-you-seen-most-today",
+    "category": "observation",
+    "text": "What colours have you seen most today?"
+  },
+  {
+    "id": "imagine-waking-up-in-a-city-youve",
+    "category": "imagine",
+    "text": "Imagine waking up in a city you've never been to."
+  },
+  {
+    "id": "write-a-letter-to-someone-who-will",
+    "category": "imagine",
+    "text": "Write a letter to someone who will read it in fifty years."
+  },
+  {
+    "id": "describe-your-ideal-workspace",
+    "category": "imagine",
+    "text": "Describe your ideal workspace."
+  },
+  {
+    "id": "imagine-you-could-have-a-conversation-with",
+    "category": "imagine",
+    "text": "Imagine you could have a conversation with any animal."
+  },
+  {
+    "id": "write-about-a-door-youve-never-opened",
+    "category": "imagine",
+    "text": "Write about a door you've never opened."
+  },
+  {
+    "id": "imagine-a-day-where-everything-goes-exactly",
+    "category": "imagine",
+    "text": "Imagine a day where everything goes exactly right."
+  },
+  {
+    "id": "describe-a-house-you-would-love-to",
+    "category": "imagine",
+    "text": "Describe a house you would love to live in."
+  },
+  {
+    "id": "imagine-you-found-a-note-in-a",
+    "category": "imagine",
+    "text": "Imagine you found a note in a library book."
+  },
+  {
+    "id": "write-the-first-page-of-a-story",
+    "category": "imagine",
+    "text": "Write the first page of a story that starts on a train."
+  },
+  {
+    "id": "imagine-you-had-one-extra-hour-every",
+    "category": "imagine",
+    "text": "Imagine you had one extra hour every day."
+  },
+  {
+    "id": "describe-a-shop-that-only-sells-one",
+    "category": "imagine",
+    "text": "Describe a shop that only sells one thing."
+  },
+  {
+    "id": "imagine-the-sea-is-completely-still-today",
+    "category": "imagine",
+    "text": "Imagine the sea is completely still today."
+  },
+  {
+    "id": "write-about-a-town-where-it-never",
+    "category": "imagine",
+    "text": "Write about a town where it never stops snowing."
+  },
+  {
+    "id": "imagine-you-could-keep-one-moment-from",
+    "category": "imagine",
+    "text": "Imagine you could keep one moment from this year."
+  },
+  {
+    "id": "describe-a-holiday-youve-invented",
+    "category": "imagine",
+    "text": "Describe a holiday you've invented."
+  },
+  {
+    "id": "imagine-meeting-yourself-at-eighty",
+    "category": "imagine",
+    "text": "Imagine meeting yourself at eighty."
+  },
+  {
+    "id": "write-about-an-ordinary-object-that-is",
+    "category": "imagine",
+    "text": "Write about an ordinary object that is secretly magic."
+  },
+  {
+    "id": "write-about-someone-who-made-today-easier",
+    "category": "gratitude",
+    "text": "Write about someone who made today easier."
+  },
+  {
+    "id": "what-is-something-small-you-are-thankful",
+    "category": "gratitude",
+    "text": "What is something small you are thankful for right now?"
+  },
+  {
+    "id": "write-about-a-place-that-has-been",
+    "category": "gratitude",
+    "text": "Write about a place that has been good to you."
+  },
+  {
+    "id": "who-taught-you-something-without-knowing-it",
+    "category": "gratitude",
+    "text": "Who taught you something without knowing it?"
+  },
+  {
+    "id": "what-is-a-comfort-you-often-take",
+    "category": "gratitude",
+    "text": "What is a comfort you often take for granted?"
+  },
+  {
+    "id": "write-about-a-book-that-stayed-with",
+    "category": "gratitude",
+    "text": "Write about a book that stayed with you."
+  },
+  {
+    "id": "what-went-better-than-expected-recently",
+    "category": "gratitude",
+    "text": "What went better than expected recently?"
+  },
+  {
+    "id": "write-about-a-tool-or-object-you",
+    "category": "gratitude",
+    "text": "Write about a tool or object you rely on."
+  },
+  {
+    "id": "who-would-you-like-to-thank-and",
+    "category": "gratitude",
+    "text": "Who would you like to thank, and for what?"
+  },
+  {
+    "id": "what-part-of-your-routine-do-you",
+    "category": "gratitude",
+    "text": "What part of your routine do you enjoy most?"
+  },
+  {
+    "id": "write-about-a-skill-you-are-glad",
+    "category": "gratitude",
+    "text": "Write about a skill you are glad you have."
+  },
+  {
+    "id": "what-is-something-your-body-does-well",
+    "category": "gratitude",
+    "text": "What is something your body does well?"
+  },
+  {
+    "id": "write-about-a-conversation-that-helped-you",
+    "category": "gratitude",
+    "text": "Write about a conversation that helped you."
+  },
+  {
+    "id": "what-is-a-simple-pleasure-you-had",
+    "category": "gratitude",
+    "text": "What is a simple pleasure you had this week?"
+  },
+  {
+    "id": "write-about-someone-who-believed-in-you",
+    "category": "gratitude",
+    "text": "Write about someone who believed in you."
+  },
+  {
+    "id": "what-is-something-you-have-now-that",
+    "category": "gratitude",
+    "text": "What is something you have now that you once wished for?"
+  },
+  {
+    "id": "write-about-a-sound-that-makes-you",
+    "category": "gratitude",
+    "text": "Write about a sound that makes you feel at ease."
+  },
+  {
+    "id": "what-is-an-underrated-thing-everyone-should",
+    "category": "opinion",
+    "text": "What is an underrated thing everyone should try?"
+  },
+  {
+    "id": "what-makes-a-good-friend",
+    "category": "opinion",
+    "text": "What makes a good friend?"
+  },
+  {
+    "id": "is-it-better-to-plan-or-to",
+    "category": "opinion",
+    "text": "Is it better to plan or to improvise?"
+  },
+  {
+    "id": "what-is-a-rule-you-think-should",
+    "category": "opinion",
+    "text": "What is a rule you think should be broken?"
+  },
+  {
+    "id": "what-makes-a-city-worth-living-in",
+    "category": "opinion",
+    "text": "What makes a city worth living in?"
+  },
+  {
+    "id": "what-is-the-best-way-to-spend",
+    "category": "opinion",
+    "text": "What is the best way to spend a Sunday?"
+  },
+  {
+    "id": "is-boredom-good-for-you",
+    "category": "opinion",
+    "text": "Is boredom good for you?"
+  },
+  {
+    "id": "what-makes-a-piece-of-writing-feel",
+    "category": "opinion",
+    "text": "What makes a piece of writing feel honest?"
+  },
+  {
+    "id": "what-do-people-get-wrong-about-rest",
+    "category": "opinion",
+    "text": "What do people get wrong about rest?"
+  },
+  {
+    "id": "what-is-a-popular-opinion-you-disagree",
+    "category": "opinion",
+    "text": "What is a popular opinion you disagree with?"
+  },
+  {
+    "id": "what-makes-something-beautiful",
+    "category": "opinion",
+    "text": "What makes something beautiful?"
+  },
+  {
+    "id": "should-you-finish-every-book-you-start",
+    "category": "opinion",
+    "text": "Should you finish every book you start?"
+  },
+  {
+    "id": "what-is-the-point-of-keeping-a",
+    "category": "opinion",
+    "text": "What is the point of keeping a diary?"
+  },
+  {
+    "id": "what-makes-a-good-apology",
+    "category": "opinion",
+    "text": "What makes a good apology?"
+  },
+  {
+    "id": "is-it-better-to-have-a-few",
+    "category": "opinion",
+    "text": "Is it better to have a few close friends or many?"
+  },
+  {
+    "id": "what-deserves-more-of-your-attention",
+    "category": "opinion",
+    "text": "What deserves more of your attention?"
+  },
+  {
+    "id": "what-makes-a-place-feel-welcoming",
+    "category": "opinion",
+    "text": "What makes a place feel welcoming?"
+  }
+]
