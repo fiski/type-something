@@ -1,5 +1,10 @@
 import { useCallback, useSyncExternalStore } from 'react'
 
+/** Larger than a phone: controls sit at the window edges, the column holds only the prompt and the text. */
+export const WIDE_QUERY = '(min-width: 40rem)'
+/** With a mouse, controls stay gone while typing until it moves (iA-style); without one they come back on a pause. */
+export const MOUSE_QUERY = '(hover: hover) and (pointer: fine)'
+
 /** Whether a CSS media query matches, kept current as the window changes. False where matchMedia is missing. */
 export function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(

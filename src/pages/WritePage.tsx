@@ -11,15 +11,11 @@ import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
 import { isCentred, useFont, useWritingPrefs } from '../lib/prefs'
 import { scrollCaretToLine } from '../lib/typewriter'
-import { useMediaQuery } from '../lib/useMediaQuery'
+import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
-/** Larger than a phone: controls sit at the window edges, the column holds only the prompt and the text. */
-export const WIDE_QUERY = '(min-width: 40rem)'
-/** With a mouse, controls stay gone while typing until it moves (iA-style); without one they come back on a pause. */
-export const MOUSE_QUERY = '(hover: hover) and (pointer: fine)'
 const SAVE_FAILED = "Couldn't save. Copy your text somewhere safe."
 
 type Loaded = { id: string } & (

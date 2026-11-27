@@ -3,9 +3,8 @@ import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
 import { latestUnfinished } from '../db/entries'
-import { useMediaQuery } from '../lib/useMediaQuery'
+import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { firstLine } from '../lib/words'
-import { WIDE_QUERY } from './WritePage'
 
 export function StartPage() {
   const navigate = useNavigate()
