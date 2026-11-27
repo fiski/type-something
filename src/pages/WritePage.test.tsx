@@ -292,6 +292,8 @@ test('on a desktop, the Aa button opens the settings panel and closes it again',
   await userEvent.click(aa)
   expect(screen.getByRole('dialog', { name: 'Writing settings' })).toBeInTheDocument()
   expect(screen.getByTestId('controls')).toContainElement(screen.getByRole('dialog'))
+  // Anchored under the Aa button, which sits in the bar's left group, not at the far edge.
+  expect(aa.parentElement).toContainElement(screen.getByRole('dialog'))
   await userEvent.click(aa)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })

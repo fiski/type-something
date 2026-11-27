@@ -365,19 +365,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
         <header
           data-testid="controls"
           data-faded={hidden}
-          // Fixed, so it is also the containing block that places the settings panel under its right edge.
           className={`text-muted fixed inset-x-0 top-0 z-10 flex items-baseline justify-between gap-6 px-6 py-5 ${fadeClass}`}
         >
           <div className="flex items-baseline gap-6">
             <FontSwitch />
             <WritingToggles />
-            <span className="text-sm">{settingsButton}</span>
+            {/* The settings panel opens under the button that opened it. */}
+            <span className="relative text-sm">
+              {settingsButton}
+              {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+            </span>
           </div>
           <div className="flex items-baseline gap-8">
             <PromptControls entry={entry} onChange={onPromptChange} />
             <span className="text-sm">{doneButton}</span>
           </div>
-          {settingsOpen && <SettingsPanel onClose={closeSettings} />}
         </header>
         <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding || 'pt-20'}`}>
           <PromptText entry={entry} className="pb-6" />

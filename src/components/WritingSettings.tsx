@@ -107,7 +107,8 @@ export function SettingsPanel({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label="Writing settings"
-      className="bg-bg absolute top-full right-6 z-10 w-80 rounded-lg px-5 py-4 shadow-[0_4px_24px_rgb(25_25_25/0.12)]"
+      // Under the Aa button, its text in line with "Aa", at the bar's lower edge (the bar's py-5); full-size text again.
+      className="bg-bg absolute top-full -left-5 z-10 mt-5 w-80 rounded-lg px-5 py-4 text-base shadow-[0_4px_24px_rgb(25_25_25/0.12)]"
     >
       <WritingSettings />
     </div>
