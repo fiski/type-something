@@ -4,13 +4,14 @@ import { FontSwitch } from './FontSwitch'
 
 const FOCUS_OPTIONS: { value: FocusSetting; label: string }[] = [
   { value: 'off', label: 'Off' },
+  { value: 'typewriter', label: 'Typewriter' },
   { value: 'sentence', label: 'Sentence' },
   { value: 'paragraph', label: 'Paragraph' },
 ]
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="mb-4">
+    <section className="mb-4 last:mb-0">
       <h3 className="text-muted mb-1 text-sm">{title}</h3>
       {children}
     </section>
@@ -48,28 +49,10 @@ export function WritingSettings() {
             )
           })}
         </div>
-        <p className="text-muted mt-1 text-sm">Dims everything except what you're writing now.</p>
+        <p className="text-muted mt-1 text-sm">
+          Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest.
+        </p>
       </Group>
-      <section>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={prefs.typewriter}
-          onClick={() => setWritingPrefs({ typewriter: !prefs.typewriter })}
-          className="flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
-        >
-          <span>Typewriter scrolling</span>
-          <span
-            aria-hidden="true"
-            className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${prefs.typewriter ? 'bg-fg' : 'bg-fg/20'}`}
-          >
-            <span
-              className={`bg-bg block size-5 rounded-full transition-transform ${prefs.typewriter ? 'translate-x-4' : ''}`}
-            />
-          </span>
-        </button>
-        <p className="text-muted mt-1 text-sm">Keeps the line you're typing at the same height on screen.</p>
-      </section>
     </div>
   )
 }
@@ -140,18 +123,10 @@ export function WritingToggles() {
       <button
         type="button"
         aria-pressed={focusOn}
-        onClick={() => setWritingPrefs({ focus: focusOn ? 'off' : prefs.focusUnit })}
+        onClick={() => setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })}
         className={focusOn ? 'text-fg' : 'text-muted hover:text-fg'}
       >
         Focus
-      </button>
-      <button
-        type="button"
-        aria-pressed={prefs.typewriter}
-        onClick={() => setWritingPrefs({ typewriter: !prefs.typewriter })}
-        className={prefs.typewriter ? 'text-fg' : 'text-muted hover:text-fg'}
-      >
-        Typewriter
       </button>
     </div>
   )

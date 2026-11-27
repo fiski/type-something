@@ -9,7 +9,7 @@ import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
-import { useWritingPrefs } from '../lib/prefs'
+import { isCentred, useWritingPrefs } from '../lib/prefs'
 import { scrollCaretToLine } from '../lib/typewriter'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
@@ -278,8 +278,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   // Never fade the controls out from under open settings.
   const hidden = faded && !settingsOpen
   const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
-  // Typewriter: room above and below, so the first and last lines can reach the typewriter line. Prompt and text move together.
-  const columnPadding = prefs.typewriter ? 'pt-[45dvh] pb-[55dvh]' : ''
+  // Focus (any kind) centres the typing line: room above and below, so the first and last lines can reach it.
+  // Prompt and text move together.
+  const centred = isCentred(prefs)
+  const columnPadding = centred ? 'pt-[45dvh] pb-[55dvh]' : ''
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)
     textarea.current?.focus()
@@ -307,7 +309,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       textareaRef={textarea}
       caretRef={caret}
       onCaretMove={() => {
-        if (prefs.typewriter && caret.current) scrollCaretToLine(caret.current)
+        if (centred && caret.current) scrollCaretToLine(caret.current)
       }}
     />
   )

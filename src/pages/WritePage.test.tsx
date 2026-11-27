@@ -159,11 +159,12 @@ test('on a desktop, the controls sit in one bar and the column holds only the pr
   renderAt(`/write/${ID}?mode=prompted`)
   await screen.findByRole('textbox', { name: 'Write' })
   const controls = screen.getByTestId('controls')
-  for (const name of ['Duo', 'Focus', 'Typewriter', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']) {
+  for (const name of ['Duo', 'Focus', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']) {
     expect(within(controls).getByRole('button', { name })).toBeInTheDocument()
   }
   const prompt = screen.getByText(promptOfTheDay(new Date()).text)
   expect(controls).not.toContainElement(prompt)
+  expect(within(controls).queryByRole('button', { name: 'Typewriter' })).toBeNull()
 })
 
 test('on a desktop, controls stay hidden while typing until the mouse moves', async () => {
@@ -207,8 +208,33 @@ test('changing settings mid-entry keeps the text and the cursor', async () => {
   expect(document.querySelector('[data-active]')?.textContent).toBe('One. ')
 })
 
+/** The text column: the box that takes the centring padding. */
+const column = (box: HTMLElement) => box.closest('.max-w-\\[66ch\\]')
+
+test('by default the canvas is centred', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[45dvh]', 'pb-[55dvh]')
+})
+
+test('on a desktop, the canvas is centred by default', async () => {
+  pretendDesktop()
+  renderAt(`/write/${ID}?mode=free`)
+  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[45dvh]', 'pb-[55dvh]')
+})
+
+test('with focus off the canvas is not centred and typing does not scroll', async () => {
+  setWritingPrefs({ focus: 'off' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  expect(column(box)).not.toHaveClass('pt-[45dvh]')
+  expect(screen.queryByTestId('mirror')).toBeNull()
+  await userEvent.type(box, 'a')
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
 test('typewriter scrolls the caret line on typing', async () => {
-  setWritingPrefs({ typewriter: true })
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   renderAt(`/write/${ID}?mode=free`)
   await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'a')
@@ -217,7 +243,6 @@ test('typewriter scrolls the caret line on typing', async () => {
 })
 
 test('typewriter does not scroll on a mouse click into the text', async () => {
-  setWritingPrefs({ typewriter: true })
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   renderAt(`/write/${ID}?mode=free`)
   const box = await screen.findByRole('textbox', { name: 'Write' })

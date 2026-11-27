@@ -7,7 +7,7 @@ import { WritingSurface } from './WritingSurface'
 
 afterEach(cleanup)
 
-const OFF: WritingPrefs = { focus: 'off', focusUnit: 'sentence', typewriter: false }
+const OFF: WritingPrefs = { focus: 'off', lastFocus: 'typewriter' }
 
 function Harness({
   initial = '',
@@ -42,7 +42,7 @@ function select(box: HTMLTextAreaElement, pos: number) {
 }
 
 describe('WritingSurface', () => {
-  it('with everything off there is no mirror', () => {
+  it('focus off: no mirror, a plain textarea', () => {
     render(<Harness />)
     expect(screen.queryByTestId('mirror')).toBeNull()
     expect(screen.getByRole('textbox')).not.toHaveClass('text-transparent')
@@ -58,7 +58,7 @@ describe('WritingSurface', () => {
 
   it('paragraph unit', () => {
     const { container } = render(
-      <Harness initial={'a. b.\nc. d.'} prefs={{ ...OFF, focus: 'paragraph', focusUnit: 'paragraph' }} />,
+      <Harness initial={'a. b.\nc. d.'} prefs={{ ...OFF, focus: 'paragraph' }} />,
     )
     select(screen.getByRole('textbox') as HTMLTextAreaElement, 8)
     expect(container.querySelector('[data-active]')?.textContent).toBe('c. d.')
@@ -78,10 +78,25 @@ describe('WritingSurface', () => {
     expect(range.toString()).toBe('x\n')
   })
 
-  it('typewriter only: mirror is invisible', () => {
-    render(<Harness prefs={{ ...OFF, typewriter: true }} />)
+  it('typewriter: mirror is invisible (measure only) and the text is not dimmed', () => {
+    const { container } = render(<Harness initial="One. Two." prefs={{ ...OFF, focus: 'typewriter' }} />)
     expect(screen.getByTestId('mirror')).toHaveClass('invisible')
+    expect(screen.getByTestId('mirror')).not.toHaveClass('text-dim')
+    expect(container.querySelector('[data-active]')).toBeNull()
     expect(screen.getByRole('textbox')).not.toHaveClass('text-transparent')
+  })
+
+  it('switching between typewriter and sentence keeps the same textarea', () => {
+    const { container, rerender } = render(<Harness initial="One. Two. Three." prefs={{ ...OFF, focus: 'typewriter' }} />)
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+    select(box, 7)
+    rerender(<Harness initial="One. Two. Three." prefs={{ ...OFF, focus: 'sentence' }} />)
+    expect(screen.getByRole('textbox')).toBe(box)
+    expect(container.querySelector('[data-active]')?.textContent).toBe('Two. ')
+    expect(box).toHaveClass('text-transparent')
+    rerender(<Harness initial="One. Two. Three." prefs={{ ...OFF, focus: 'typewriter' }} />)
+    expect(screen.getByRole('textbox')).toBe(box)
+    expect(box).not.toHaveClass('text-transparent')
   })
 
   it('onCaretMove fires after keyboard input with the marker in place, not on pointer selection', async () => {
@@ -93,7 +108,7 @@ describe('WritingSurface', () => {
       range.setEndBefore(caretRef.current!)
       seen.push(range.toString())
     })
-    render(<Harness initial="abc" prefs={{ ...OFF, typewriter: true }} onCaretMove={onCaretMove} caretRef={caretRef} />)
+    render(<Harness initial="abc" prefs={{ ...OFF, focus: 'typewriter' }} onCaretMove={onCaretMove} caretRef={caretRef} />)
     // A pointer selection (RTL's fireEvent.select also fires keyUp, so drive the mouse instead).
     const box = screen.getByRole('textbox') as HTMLTextAreaElement
     box.focus()

@@ -13,17 +13,22 @@ afterEach(() => {
 describe('WritingSettings', () => {
   it('focus options reflect and change the setting', async () => {
     render(<WritingSettings />)
-    expect(screen.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true')
+    const names = screen.getAllByRole('radio').map((r) => r.textContent?.replace('✓', '').trim())
+    expect(names).toEqual(['Off', 'Typewriter', 'Sentence', 'Paragraph'])
+    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByRole('radio', { name: 'Paragraph' }))
     expect(getWritingPrefs().focus).toBe('paragraph')
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'false')
   })
 
-  it('typewriter switch toggles', async () => {
+  it('has one Focus choice: no separate typewriter switch, and the new hint', () => {
     render(<WritingSettings />)
-    await userEvent.click(screen.getByRole('switch', { name: 'Typewriter scrolling' }))
-    expect(screen.getByRole('switch', { name: 'Typewriter scrolling' })).toHaveAttribute('aria-checked', 'true')
-    expect(getWritingPrefs().typewriter).toBe(true)
+    expect(screen.queryByRole('switch', { name: 'Typewriter scrolling' })).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(
+      screen.getByText("Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest."),
+    ).toBeInTheDocument()
   })
 
   it('font choices are in the settings', () => {
@@ -52,10 +57,17 @@ describe('WritingSettings', () => {
 })
 
 describe('WritingToggles', () => {
-  it('Focus toggle uses the last unit', async () => {
+  it('Focus toggle is on by default and has no Typewriter neighbour', () => {
+    render(<WritingToggles />)
+    expect(screen.getByRole('button', { name: 'Focus' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.queryByRole('button', { name: 'Typewriter' })).toBeNull()
+  })
+
+  it('Focus toggle turns off and back on to the last kind', async () => {
     setWritingPrefs({ focus: 'paragraph' })
     setWritingPrefs({ focus: 'off' })
     render(<WritingToggles />)
+    expect(screen.getByRole('button', { name: 'Focus' })).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
     expect(getWritingPrefs().focus).toBe('paragraph')
     expect(screen.getByRole('button', { name: 'Focus' })).toHaveAttribute('aria-pressed', 'true')
@@ -70,7 +82,9 @@ describe('WritingToggles', () => {
         <WritingSettings />
       </>,
     )
-    await userEvent.click(screen.getByRole('button', { name: 'Typewriter' }))
-    expect(screen.getByRole('switch', { name: 'Typewriter scrolling' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
+    expect(screen.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
+    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
   })
 })

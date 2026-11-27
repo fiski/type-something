@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode, RefObject, SyntheticEvent } from 'react'
 import { focusSpan } from '../lib/focusSpan'
-import type { WritingPrefs } from '../lib/prefs'
+import { dimUnit, isCentred, type WritingPrefs } from '../lib/prefs'
 
 type Props = {
   value: string
@@ -14,7 +14,7 @@ type Props = {
   onCaretMove?: () => void
 }
 
-// The plain textarea, exactly as the write page had it before focus and typewriter existed.
+// The plain textarea, exactly as the write page had it before focus existed.
 const PLAIN = 'w-full flex-1 resize-none bg-transparent pb-32 text-xl leading-relaxed outline-none'
 
 // Everything that decides where a glyph lands. Both layers take this one string so they cannot drift:
@@ -39,8 +39,9 @@ export function WritingSurface({
     caretMoved.current = false
     onCaretMove?.()
   })
-  const focusOn = prefs.focus !== 'off'
-  const layered = focusOn || prefs.typewriter
+  // Every kind of focus centres the typing line, which needs the mirror to measure where the caret is.
+  const layered = isCentred(prefs)
+  const dims = dimUnit(prefs) !== null
 
   // The plain textarea has no selection handlers, so pick up where the caret already is when the layers appear.
   useLayoutEffect(() => {
@@ -60,7 +61,7 @@ export function WritingSurface({
   }
 
   // One tree in every mode, so toggling never remounts the textarea (that would lose its caret and undo history).
-  // With both settings off the wrapper is `contents`: no box, and the textarea lays out exactly as it always has.
+  // With focus off the wrapper is `contents`: no box, and the textarea lays out exactly as it always has.
   return (
     <div className={layered ? 'relative w-full flex-1' : 'contents'}>
       {layered && <Mirror value={value} sel={sel} prefs={prefs} caretRef={caretRef} />}
@@ -77,7 +78,7 @@ export function WritingSurface({
         className={
           layered
             ? `${METRICS} absolute inset-0 h-full resize-none overflow-hidden bg-transparent outline-none ${
-                focusOn ? 'text-transparent caret-fg' : ''
+                dims ? 'text-transparent caret-fg' : ''
               }`
             : PLAIN
         }
@@ -97,11 +98,12 @@ function Mirror({
   prefs: WritingPrefs
   caretRef: RefObject<HTMLSpanElement | null>
 }) {
-  const focusOn = prefs.focus !== 'off'
+  const unit = dimUnit(prefs)
   const len = value.length
   const selStart = Math.min(sel.start, len)
   const selEnd = Math.min(sel.end, len)
-  const span = focusOn ? focusSpan(value, selStart, selEnd, prefs.focus === 'paragraph' ? 'paragraph' : 'sentence') : null
+  // Typewriter dims nothing: the mirror is invisible and only measures where the caret is.
+  const span = unit ? focusSpan(value, selStart, selEnd, unit) : null
   const activeStart = span ? span.start : len
   const activeEnd = span ? span.end : len
 
@@ -119,7 +121,7 @@ function Mirror({
   const after = region === 'after' ? withCaret(activeEnd, len) : value.slice(activeEnd)
 
   return (
-    <div data-testid="mirror" aria-hidden="true" className={`${METRICS} ${focusOn ? 'text-dim' : 'invisible'}`}>
+    <div data-testid="mirror" aria-hidden="true" className={`${METRICS} ${unit ? 'text-dim' : 'invisible'}`}>
       {before}
       {span && (
         <span data-active className="text-fg">
