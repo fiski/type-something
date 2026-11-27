@@ -176,4 +176,38 @@ describe('WritingSurface', () => {
     act(() => recentreRef.current?.())
     expect(onCaretMove).not.toHaveBeenCalled()
   })
+
+  it('a typed character scrolls once, not again on its keyup', async () => {
+    const onCaretMove = vi.fn()
+    render(<Harness initial="abc" prefs={{ ...OFF, focus: 'typewriter' }} onCaretMove={onCaretMove} />)
+    await userEvent.type(screen.getByRole('textbox'), 'x', { initialSelectionStart: 3, initialSelectionEnd: 3 })
+    expect(onCaretMove).toHaveBeenCalledTimes(1)
+  })
+
+  it('a key that leaves the selection alone (Shift, Cmd, Cmd+C) does not scroll', async () => {
+    const onCaretMove = vi.fn()
+    render(<Harness initial="abc" prefs={{ ...OFF, focus: 'typewriter' }} onCaretMove={onCaretMove} />)
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+    box.focus()
+    box.setSelectionRange(0, 3)
+    await userEvent.keyboard('{Shift}{Meta}')
+    // Cmd+C: user-event would type the "c", so send the keys as a browser does, with no input.
+    fireEvent.keyDown(box, { key: 'Meta', metaKey: true })
+    fireEvent.keyDown(box, { key: 'c', metaKey: true })
+    fireEvent.keyUp(box, { key: 'c', metaKey: true })
+    fireEvent.keyUp(box, { key: 'Meta' })
+    expect(box.selectionEnd).toBe(3)
+    expect(onCaretMove).not.toHaveBeenCalled()
+  })
+
+  it('a key that moves the caret scrolls', async () => {
+    const onCaretMove = vi.fn()
+    render(<Harness initial="abc" prefs={{ ...OFF, focus: 'typewriter' }} onCaretMove={onCaretMove} />)
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+    box.focus()
+    box.setSelectionRange(3, 3)
+    await userEvent.keyboard('{ArrowLeft}')
+    expect(box.selectionStart).toBe(2)
+    expect(onCaretMove).toHaveBeenCalledTimes(1)
+  })
 })

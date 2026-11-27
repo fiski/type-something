@@ -77,6 +77,27 @@ export function WritingSurface({
     setSel({ start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd })
   }
 
+  // The selection when the last key went down here, or after that key's input; null when no key is down.
+  // A keyup scrolls only if the key moved the selection: Shift, Cmd or Cmd+C must not pull a reader back to the caret,
+  // and a typed character, already scrolled on input, is not scrolled a second time.
+  const keySel = useRef<{ start: number; end: number } | null>(null)
+  const snapshot = (box: HTMLTextAreaElement) => ({ start: box.selectionStart, end: box.selectionEnd })
+  const keyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    keySel.current = snapshot(e.currentTarget)
+    onKeyDown(e)
+  }
+  const input = (e: SyntheticEvent<HTMLTextAreaElement>) => {
+    trackAndMove(e)
+    if (keySel.current) keySel.current = snapshot(e.currentTarget)
+  }
+  const keyUp = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    const before = keySel.current
+    keySel.current = null
+    const now = snapshot(e.currentTarget)
+    if (before && (before.start !== now.start || before.end !== now.end)) trackAndMove(e)
+    else track(e)
+  }
+
   // One tree in every mode, so toggling never remounts the textarea (that would lose its caret and undo history).
   // With focus off the wrapper is `contents`: no box, and the textarea lays out exactly as it always has.
   return (
@@ -88,10 +109,10 @@ export function WritingSurface({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
-        onKeyDown={onKeyDown}
+        onKeyDown={keyDown}
         onSelect={layered ? track : undefined}
-        onKeyUp={layered ? trackAndMove : undefined}
-        onInput={layered ? trackAndMove : undefined}
+        onKeyUp={layered ? keyUp : undefined}
+        onInput={layered ? input : undefined}
         className={
           layered
             ? `${METRICS} absolute inset-0 h-full resize-none overflow-hidden bg-transparent outline-none ${
