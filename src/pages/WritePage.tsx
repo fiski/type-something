@@ -281,14 +281,15 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     setSettingsOpen(false)
     const el = textarea.current
     if (!el) return
-    // Where the page was is where they left it: no scroll to bring the textarea into view.
+    // No browser scroll to bring the textarea into view: with focus off the page stays where they left it.
     el.focus({ preventScroll: true })
     el.setSelectionRange(savedSelection.current.start, savedSelection.current.end)
     // Whatever changed in the settings, the caret's line is back on the typewriter line.
     recentre.current?.()
   }, [])
 
-  // A click on a bar toggle leaves the keys with the button. Give them back to the text, caret and scroll unmoved.
+  // A click on a bar toggle leaves the keys with the button. Give them back to the text with the caret where it was,
+  // and no browser scroll (turning focus on centres the caret's line on its own).
   const refocusText = () => {
     const el = textarea.current
     if (!el) return
