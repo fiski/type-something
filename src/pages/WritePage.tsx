@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { FontSwitch } from '../components/FontSwitch'
+import { PromptBar } from '../components/PromptBar'
 import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
@@ -180,7 +182,13 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
   return (
     <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6">
       <header data-testid="controls" data-faded={faded} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
-        {!entry.promptHidden && entry.promptText && <p className="text-fg">{entry.promptText}</p>}
+        <PromptBar
+          entry={entry}
+          onChange={(patch) => {
+            update(patch)
+            textarea.current?.focus()
+          }}
+        />
       </header>
       <textarea
         ref={textarea}
@@ -201,9 +209,10 @@ function Editor({ initial, isNew: openedAsNew }: { initial: Entry; isNew: boolea
       />
       <footer
         data-faded={faded}
-        className={`fixed right-6 ${fadeClass}`}
+        className={`text-muted fixed inset-x-0 mx-auto flex max-w-[66ch] items-baseline justify-between px-6 ${fadeClass}`}
         style={{ bottom: `calc(1.5rem + ${keyboardInset}px)` }}
       >
+        <FontSwitch />
         <button type="button" onClick={() => void finish()} className="text-muted hover:text-fg">
           Done
         </button>

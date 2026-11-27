@@ -140,3 +140,12 @@ test('controls fade while typing and return on mouse move or a pause', async () 
   expect(controls).toHaveAttribute('data-faded', 'true')
   await waitFor(() => expect(controls).toHaveAttribute('data-faded', 'false'), { timeout: 2500 })
 })
+
+test('the canvas shows prompt controls and the font switch', async () => {
+  renderAt(`/write/${ID}?mode=prompted`)
+  await screen.findByRole('textbox', { name: 'Write' })
+  expect(screen.getByRole('button', { name: 'hide' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Duo' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'hide' }))
+  expect(screen.queryByText(promptOfTheDay(new Date()).text)).not.toBeInTheDocument()
+})
