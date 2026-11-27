@@ -42,19 +42,11 @@ export function WritingSurface({
   const focusOn = prefs.focus !== 'off'
   const layered = focusOn || prefs.typewriter
 
-  if (!layered) {
-    return (
-      <textarea
-        ref={textareaRef}
-        aria-label="Write"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-        onKeyDown={onKeyDown}
-        className={PLAIN}
-      />
-    )
-  }
+  // The plain textarea has no selection handlers, so pick up where the caret already is when the layers appear.
+  useLayoutEffect(() => {
+    const box = textareaRef.current
+    if (layered && box) setSel({ start: box.selectionStart, end: box.selectionEnd })
+  }, [layered, textareaRef])
 
   const track = (e: SyntheticEvent<HTMLTextAreaElement>) => {
     const { selectionStart, selectionEnd } = e.currentTarget
@@ -67,6 +59,45 @@ export function WritingSurface({
     setSel({ start: e.currentTarget.selectionStart, end: e.currentTarget.selectionEnd })
   }
 
+  // One tree in every mode, so toggling never remounts the textarea (that would lose its caret and undo history).
+  // With both settings off the wrapper is `contents`: no box, and the textarea lays out exactly as it always has.
+  return (
+    <div className={layered ? 'relative w-full flex-1' : 'contents'}>
+      {layered && <Mirror value={value} sel={sel} prefs={prefs} caretRef={caretRef} />}
+      <textarea
+        ref={textareaRef}
+        aria-label="Write"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onBlur={onBlur}
+        onKeyDown={onKeyDown}
+        onSelect={layered ? track : undefined}
+        onKeyUp={layered ? trackAndMove : undefined}
+        onInput={layered ? trackAndMove : undefined}
+        className={
+          layered
+            ? `${METRICS} absolute inset-0 h-full resize-none overflow-hidden bg-transparent outline-none ${
+                focusOn ? 'text-transparent caret-fg' : ''
+              }`
+            : PLAIN
+        }
+      />
+    </div>
+  )
+}
+
+function Mirror({
+  value,
+  sel,
+  prefs,
+  caretRef,
+}: {
+  value: string
+  sel: { start: number; end: number }
+  prefs: WritingPrefs
+  caretRef: RefObject<HTMLSpanElement | null>
+}) {
+  const focusOn = prefs.focus !== 'off'
   const len = value.length
   const selStart = Math.min(sel.start, len)
   const selEnd = Math.min(sel.end, len)
@@ -88,36 +119,16 @@ export function WritingSurface({
   const after = region === 'after' ? withCaret(activeEnd, len) : value.slice(activeEnd)
 
   return (
-    <div className="relative w-full flex-1">
-      <div
-        data-testid="mirror"
-        aria-hidden="true"
-        className={`${METRICS} ${focusOn ? 'text-dim' : 'invisible'}`}
-      >
-        {before}
-        {span && (
-          <span data-active className="text-fg">
-            {inside}
-          </span>
-        )}
-        {after}
-        {/* Zero-width space: a trailing newline still makes a line, as it does in the textarea. */}
-        {'​'}
-      </div>
-      <textarea
-        ref={textareaRef}
-        aria-label="Write"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onBlur={onBlur}
-        onKeyDown={onKeyDown}
-        onSelect={track}
-        onKeyUp={trackAndMove}
-        onInput={trackAndMove}
-        className={`${METRICS} absolute inset-0 h-full resize-none overflow-hidden bg-transparent outline-none ${
-          focusOn ? 'text-transparent caret-fg' : ''
-        }`}
-      />
+    <div data-testid="mirror" aria-hidden="true" className={`${METRICS} ${focusOn ? 'text-dim' : 'invisible'}`}>
+      {before}
+      {span && (
+        <span data-active className="text-fg">
+          {inside}
+        </span>
+      )}
+      {after}
+      {/* Zero-width space: a trailing newline still makes a line, as it does in the textarea. */}
+      {'\u200B'}
     </div>
   )
 }

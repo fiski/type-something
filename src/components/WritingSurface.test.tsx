@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createRef, useState } from 'react'
+import { createRef, useRef, useState } from 'react'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { WritingPrefs } from '../lib/prefs'
@@ -21,6 +21,7 @@ function Harness({
   caretRef?: React.RefObject<HTMLSpanElement | null>
 }) {
   const [value, setValue] = useState(initial)
+  const textareaRef = useRef<HTMLTextAreaElement>(null)
   return (
     <WritingSurface
       value={value}
@@ -28,7 +29,7 @@ function Harness({
       onBlur={() => {}}
       onKeyDown={() => {}}
       prefs={prefs}
-      textareaRef={createRef<HTMLTextAreaElement>()}
+      textareaRef={textareaRef}
       caretRef={caretRef}
       onCaretMove={onCaretMove}
     />
@@ -103,5 +104,24 @@ describe('WritingSurface', () => {
     await userEvent.type(screen.getByRole('textbox'), 'x', { initialSelectionStart: 3, initialSelectionEnd: 3 })
     expect(onCaretMove).toHaveBeenCalled()
     expect(seen.every((s) => s === 'abcx')).toBe(true)
+  })
+
+  it('turning focus on mid-document starts from the caret the textarea already has', () => {
+    const { container, rerender } = render(<Harness initial="One. Two. Three." />)
+    ;(screen.getByRole('textbox') as HTMLTextAreaElement).setSelectionRange(7, 7)
+    rerender(<Harness initial="One. Two. Three." prefs={{ ...OFF, focus: 'sentence' }} />)
+    expect(container.querySelector('[data-active]')?.textContent).toBe('Two. ')
+  })
+
+  it('toggling focus keeps the same textarea, so caret and undo survive', () => {
+    const { rerender } = render(<Harness initial="One. Two. Three." />)
+    const box = screen.getByRole('textbox') as HTMLTextAreaElement
+    box.setSelectionRange(7, 7)
+    rerender(<Harness initial="One. Two. Three." prefs={{ ...OFF, focus: 'sentence' }} />)
+    expect(screen.getByRole('textbox')).toBe(box)
+    rerender(<Harness initial="One. Two. Three." />)
+    expect(screen.getByRole('textbox')).toBe(box)
+    expect(box.selectionStart).toBe(7)
+    expect(box.selectionEnd).toBe(7)
   })
 })
