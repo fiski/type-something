@@ -5,21 +5,43 @@ export type FontChoice = 'mono' | 'duo' | 'quattro'
 const KEY = 'ts.font'
 const FONTS: FontChoice[] = ['mono', 'duo', 'quattro']
 
+// The font is one shared value: every switch on screen reads it from here, so they cannot drift apart.
+let font: FontChoice | null = null
+const fontListeners = new Set<() => void>()
+
 export function getFont(): FontChoice {
+  if (font) return font
   try {
     const stored = localStorage.getItem(KEY)
-    return FONTS.includes(stored as FontChoice) ? (stored as FontChoice) : 'duo'
+    font = FONTS.includes(stored as FontChoice) ? (stored as FontChoice) : 'duo'
   } catch {
-    return 'duo'
+    font = 'duo'
   }
+  return font
 }
 
-export function setFont(font: FontChoice): void {
+export function setFont(next: FontChoice): void {
+  font = next
   try {
-    localStorage.setItem(KEY, font)
+    localStorage.setItem(KEY, next)
   } catch {
     // Storage unavailable (private mode, blocked): the choice lasts for this page only.
   }
+  fontListeners.forEach((listener) => listener())
+}
+
+function subscribeFont(listener: () => void): () => void {
+  fontListeners.add(listener)
+  return () => fontListeners.delete(listener)
+}
+
+/** The current font, kept in step with every other reader. */
+export function useFont(): FontChoice {
+  return useSyncExternalStore(subscribeFont, getFont, () => 'duo')
+}
+
+export function resetFontForTests(): void {
+  font = null
 }
 
 export function applyFont(font: FontChoice): void {

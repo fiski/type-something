@@ -5,6 +5,7 @@ import {
   getFont,
   getWritingPrefs,
   isCentred,
+  resetFontForTests,
   resetWritingPrefsForTests,
   setFont,
   setWritingPrefs,
@@ -15,6 +16,7 @@ afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
   resetWritingPrefsForTests()
+  resetFontForTests()
 })
 
 test('defaults to duo and remembers a choice', () => {
