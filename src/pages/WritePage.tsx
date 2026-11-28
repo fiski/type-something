@@ -17,6 +17,8 @@ import { HoverUnderline } from '../components/HoverUnderline'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
+/** How long the visible area must hold still before a keyboard counts as opened or closed. */
+export const KEYBOARD_SETTLE_MS = 150
 const SAVE_FAILED = "Couldn't save. Copy your text somewhere safe."
 
 type Loaded = { id: string } & (
@@ -97,6 +99,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const [done, setDone] = useState<DoneStats | null>(null)
   const [faded, setFaded] = useState(false)
   const [keyboardInset, setKeyboardInset] = useState(0)
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
   const wide = useMediaQuery(WIDE_QUERY)
   const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
   const [prefs] = useWritingPrefs()
@@ -232,6 +235,24 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     }
   }, [])
 
+  // How tall the keyboard is, for the room below the text and the re-centring. Not the inset above: that follows the
+  // visual viewport's scroll position, and a scroll that resized the page and scrolled again would loop, so the page
+  // bounced. Only a resize counts here, and only once it settles, not every step of the keyboard sliding in.
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onResize = () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => setKeyboardHeight(Math.max(0, Math.round(window.innerHeight - vv.height))), KEYBOARD_SETTLE_MS)
+    }
+    vv.addEventListener('resize', onResize)
+    return () => {
+      clearTimeout(timer)
+      vv.removeEventListener('resize', onResize)
+    }
+  }, [])
+
   // Focus with the cursor at the end whenever the canvas is shown, including after a switch between layouts.
   useLayoutEffect(() => {
     if (done) return
@@ -246,7 +267,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   // An on-screen keyboard opening or closing changes the visible area, so the line moves too.
   useLayoutEffect(() => {
     if (!done && centred) recentre.current?.()
-  }, [done, wide, centred, font, keyboardInset])
+  }, [done, wide, centred, font, keyboardHeight])
 
   const onInput = (text: string) => {
     session.current.timer.tick(Date.now())
@@ -412,7 +433,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}
       // A phone keyboard covers the page without shrinking it (dvh ignores it), so the room below the text grows by
       // the keyboard's height. Without it the page cannot scroll far enough and the line sits low, on the footer.
-      style={centred && keyboardInset > 0 ? { paddingBottom: `calc(55dvh + ${keyboardInset}px)` } : undefined}
+      style={centred && keyboardHeight > 0 ? { paddingBottom: `calc(55dvh + ${keyboardHeight}px)` } : undefined}
     >
       <header data-testid="controls" data-faded={hidden} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
         <PromptBar entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />

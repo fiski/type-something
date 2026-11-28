@@ -6,7 +6,7 @@ import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
 import { resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
 import { promptOfTheDay } from '../prompts/prompts'
 import { routes } from '../routes'
-import { FADE_RETURN_MS } from './WritePage'
+import { FADE_RETURN_MS, KEYBOARD_SETTLE_MS } from './WritePage'
 
 const ID = '11111111-2222-4333-8444-555555555555'
 
@@ -231,8 +231,19 @@ test('on a phone, an open keyboard adds its height to the room below the text, a
     vv.height = window.innerHeight - 300
     vv.dispatchEvent(new Event('resize'))
   })
+  await sleep(KEYBOARD_SETTLE_MS + 50)
   expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
   expect(scrollTo).toHaveBeenCalled()
+
+  // iOS moves the visual viewport as the page scrolls. That must not re-pad and re-scroll, or the page bounces.
+  scrollTo.mockClear()
+  act(() => {
+    vv.offsetTop = 120
+    vv.dispatchEvent(new Event('scroll'))
+  })
+  await sleep(KEYBOARD_SETTLE_MS + 50)
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
+  expect(scrollTo).not.toHaveBeenCalled()
   scrollTo.mockRestore()
   vi.unstubAllGlobals()
 })
