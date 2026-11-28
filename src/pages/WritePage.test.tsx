@@ -217,6 +217,26 @@ test('by default the canvas is centred', async () => {
   expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[45dvh]', 'pb-[55dvh]')
 })
 
+// iOS covers the page with the keyboard without shrinking it: the column needs that much more room below the text,
+// or the page cannot scroll far enough to bring the typing line up off the footer.
+test('on a phone, an open keyboard adds its height to the room below the text, and the line is re-centred', async () => {
+  const vv = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0 })
+  vi.stubGlobal('visualViewport', vv)
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('')
+  scrollTo.mockClear()
+  act(() => {
+    vv.height = window.innerHeight - 300
+    vv.dispatchEvent(new Event('resize'))
+  })
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
+  expect(scrollTo).toHaveBeenCalled()
+  scrollTo.mockRestore()
+  vi.unstubAllGlobals()
+})
+
 test('on a desktop, the canvas is centred by default', async () => {
   pretendDesktop()
   renderAt(`/write/${ID}?mode=free`)
