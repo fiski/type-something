@@ -243,9 +243,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   // Centred, the caret's line belongs on the typewriter line from the start, not after the first keystroke.
   // Again whenever the line can have moved without typing: focus turned on, another font, another layout.
+  // An on-screen keyboard opening or closing changes the visible area, so the line moves too.
   useLayoutEffect(() => {
     if (!done && centred) recentre.current?.()
-  }, [done, wide, centred, font])
+  }, [done, wide, centred, font, keyboardInset])
 
   const onInput = (text: string) => {
     session.current.timer.tick(Date.now())
@@ -407,7 +408,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   }
 
   return (
-    <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}>
+    <div
+      className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}
+      // A phone keyboard covers the page without shrinking it (dvh ignores it), so the room below the text grows by
+      // the keyboard's height. Without it the page cannot scroll far enough and the line sits low, on the footer.
+      style={centred && keyboardInset > 0 ? { paddingBottom: `calc(55dvh + ${keyboardInset}px)` } : undefined}
+    >
       <header data-testid="controls" data-faded={hidden} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
         <PromptBar entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
       </header>
