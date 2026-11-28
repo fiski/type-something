@@ -3,6 +3,7 @@ import { useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
 import { latestUnfinished } from '../db/entries'
+import { HoverUnderline } from '../components/HoverUnderline'
 import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { firstLine } from '../lib/words'
 
@@ -60,22 +61,26 @@ export function StartPage() {
             />
           </div>
         ) : (
-          <button type="button" onClick={() => start('free')} className="text-left hover:opacity-60">
-            Just type something
+          <button type="button" onClick={() => start('free')} className="group/underline text-left hover:opacity-60">
+            <HoverUnderline>Just type something</HoverUnderline>
           </button>
         )}
-        <button type="button" onClick={() => start('prompted')} className="text-left hover:opacity-60">
-          Give me something to type about
+        <button
+          type="button"
+          onClick={() => start('prompted')}
+          className="group/underline text-left transition-[opacity,transform] hover:opacity-60"
+        >
+          <HoverUnderline>Give me something to type about</HoverUnderline>
         </button>
       </div>
       <nav className="text-muted flex flex-col items-start gap-3">
         {unfinished && (
-          <Link to={`/write/${unfinished.id}`} className="hover:text-fg">
-            Continue: "{firstLine(unfinished.text)}"
+          <Link to={`/write/${unfinished.id}`} className="group/underline hover:text-fg">
+            <HoverUnderline>Continue: "{firstLine(unfinished.text)}"</HoverUnderline>
           </Link>
         )}
-        <Link to="/history" className="hover:text-fg">
-          History
+        <Link to="/history" className="group/underline hover:text-fg">
+          <HoverUnderline>History</HoverUnderline>
         </Link>
       </nav>
     </main>

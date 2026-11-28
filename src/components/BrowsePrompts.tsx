@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { CATEGORIES, CATEGORY_LABELS, PROMPTS, type Prompt } from '../prompts/prompts'
+import { HoverUnderline } from './HoverUnderline'
 
 export function BrowsePrompts({ onPick, onClose }: { onPick: (p: Prompt) => void; onClose: () => void }) {
   useEffect(() => {
@@ -19,8 +20,8 @@ export function BrowsePrompts({ onPick, onClose }: { onPick: (p: Prompt) => void
       >
         <div className="mb-10 flex items-baseline justify-between">
           <p className="text-muted">Pick something to type about</p>
-          <button type="button" onClick={onClose} className="text-muted hover:text-fg">
-            close
+          <button type="button" onClick={onClose} className="group/underline text-muted hover:text-fg">
+            <HoverUnderline>close</HoverUnderline>
           </button>
         </div>
         {CATEGORIES.map((category) => (
@@ -29,8 +30,8 @@ export function BrowsePrompts({ onPick, onClose }: { onPick: (p: Prompt) => void
             <ul className="flex flex-col gap-2">
               {PROMPTS.filter((p) => p.category === category).map((p) => (
                 <li key={p.id}>
-                  <button type="button" onClick={() => onPick(p)} className="text-left hover:opacity-60">
-                    {p.text}
+                  <button type="button" onClick={() => onPick(p)} className="group/underline text-left hover:opacity-60">
+                    <HoverUnderline>{p.text}</HoverUnderline>
                   </button>
                 </li>
               ))}
