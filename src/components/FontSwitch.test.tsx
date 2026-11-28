@@ -35,3 +35,17 @@ test('two switches stay in step: picking in one shows in both', async () => {
   for (const mono of screen.getAllByRole('button', { name: 'Mono' })) expect(mono).toHaveAttribute('aria-pressed', 'true')
   for (const duo of screen.getAllByRole('button', { name: 'Duo' })) expect(duo).toHaveAttribute('aria-pressed', 'false')
 })
+
+test('markCurrent shows "(current)" after the chosen font only', async () => {
+  render(<FontSwitch markCurrent />)
+  expect(screen.getByRole('button', { name: 'Duo' })).toHaveTextContent('Duo (current)')
+  expect(screen.getByRole('button', { name: 'Mono' })).toHaveTextContent(/^Mono$/)
+  await userEvent.click(screen.getByRole('button', { name: 'Mono' }))
+  expect(screen.getByRole('button', { name: 'Mono' })).toHaveTextContent('Mono (current)')
+  expect(screen.getByRole('button', { name: 'Duo' })).toHaveTextContent(/^Duo$/)
+})
+
+test('without markCurrent there is no "(current)"', () => {
+  render(<FontSwitch />)
+  expect(screen.queryByText(/current/)).not.toBeInTheDocument()
+})
