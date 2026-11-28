@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { db } from '../db/db'
 import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
+import { resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
 import { promptOfTheDay } from '../prompts/prompts'
 import { routes } from '../routes'
 import { FADE_RETURN_MS } from './WritePage'
@@ -14,6 +15,11 @@ function renderAt(path: string) {
   const view = render(<RouterProvider router={router} />)
   return { router, ...view }
 }
+
+afterEach(() => {
+  localStorage.clear()
+  resetWritingPrefsForTests()
+})
 
 const sleep = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)))
 
@@ -153,11 +159,12 @@ test('on a desktop, the controls sit in one bar and the column holds only the pr
   renderAt(`/write/${ID}?mode=prompted`)
   await screen.findByRole('textbox', { name: 'Write' })
   const controls = screen.getByTestId('controls')
-  for (const name of ['Duo', 'hide', 'something else', 'similar', 'browse', 'Done']) {
+  for (const name of ['Duo', 'Focus', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']) {
     expect(within(controls).getByRole('button', { name })).toBeInTheDocument()
   }
   const prompt = screen.getByText(promptOfTheDay(new Date()).text)
   expect(controls).not.toContainElement(prompt)
+  expect(within(controls).queryByRole('button', { name: 'Typewriter' })).toBeNull()
 })
 
 test('on a desktop, controls stay hidden while typing until the mouse moves', async () => {
@@ -173,13 +180,158 @@ test('on a desktop, controls stay hidden while typing until the mouse moves', as
   expect(controls).toHaveAttribute('data-faded', 'false')
 })
 
-test('the canvas shows prompt controls and the font switch', async () => {
+test('the canvas shows prompt controls and the settings sheet', async () => {
   renderAt(`/write/${ID}?mode=prompted`)
   await screen.findByRole('textbox', { name: 'Write' })
   expect(screen.getByRole('button', { name: 'hide' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Duo' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
+  const sheet = screen.getByRole('dialog', { name: 'Writing settings' })
+  expect(within(sheet).getByRole('button', { name: 'Duo' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
   await userEvent.click(screen.getByRole('button', { name: 'hide' }))
   expect(screen.queryByText(promptOfTheDay(new Date()).text)).not.toBeInTheDocument()
+})
+
+test('changing settings mid-entry keeps the text and the cursor', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
+  await userEvent.type(box, 'One. Two.')
+  box.setSelectionRange(3, 3)
+  await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
+  await userEvent.click(screen.getByRole('radio', { name: 'Sentence' }))
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  const after = screen.getByRole('textbox', { name: 'Write' }) as HTMLTextAreaElement
+  expect(after).toHaveValue('One. Two.')
+  expect(after).toHaveFocus()
+  expect(after.selectionStart).toBe(3)
+  expect(document.querySelector('[data-active]')?.textContent).toBe('One. ')
+})
+
+/** The text column: the box that takes the centring padding. */
+const column = (box: HTMLElement) => box.closest('.max-w-\\[66ch\\]')
+
+test('by default the canvas is centred', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[45dvh]', 'pb-[55dvh]')
+})
+
+test('on a desktop, the canvas is centred by default', async () => {
+  pretendDesktop()
+  renderAt(`/write/${ID}?mode=free`)
+  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[45dvh]', 'pb-[55dvh]')
+})
+
+test('with focus off the canvas is not centred and typing does not scroll', async () => {
+  setWritingPrefs({ focus: 'off' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  expect(column(box)).not.toHaveClass('pt-[45dvh]')
+  expect(screen.queryByTestId('mirror')).toBeNull()
+  await userEvent.type(box, 'a')
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
+test('typewriter scrolls the caret line on typing', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'a')
+  expect(scrollTo).toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
+const instant = expect.objectContaining({ behavior: 'instant' })
+
+test('opening an existing entry centres the caret line at once', async () => {
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'already here' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}`)
+  await screen.findByDisplayValue('already here')
+  expect(scrollTo).toHaveBeenCalledWith(instant)
+  scrollTo.mockRestore()
+})
+
+test('closing the settings centres the caret line again at once', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'hello')
+  await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
+  scrollTo.mockClear()
+  await userEvent.click(screen.getByRole('button', { name: 'close' }))
+  expect(scrollTo).toHaveBeenCalledWith(instant)
+  scrollTo.mockRestore()
+})
+
+test('with focus off, opening an entry does not scroll', async () => {
+  setWritingPrefs({ focus: 'off' })
+  await saveEntry({ ...newDraft('free', 1, ID), text: 'already here' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}`)
+  await screen.findByDisplayValue('already here')
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
+test('typewriter does not scroll on a mouse click into the text', async () => {
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  scrollTo.mockClear() // opening centres once, at once; the click itself must not scroll
+  await userEvent.pointer({ keys: '[MouseLeft]', target: box })
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
+test('on a desktop, the Aa button opens the settings panel and closes it again', async () => {
+  pretendDesktop()
+  renderAt(`/write/${ID}?mode=free`)
+  await screen.findByRole('textbox', { name: 'Write' })
+  const aa = screen.getByRole('button', { name: 'Writing settings' })
+  await userEvent.click(aa)
+  expect(screen.getByRole('dialog', { name: 'Writing settings' })).toBeInTheDocument()
+  expect(screen.getByTestId('controls')).toContainElement(screen.getByRole('dialog'))
+  // Anchored under the Aa button, which sits in the bar's left group, not at the far edge.
+  expect(aa.parentElement).toContainElement(screen.getByRole('dialog'))
+  await userEvent.click(aa)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+})
+
+test('on a desktop, closing the panel by clicking into the text leaves the click to place the caret', async () => {
+  pretendDesktop()
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
+  await userEvent.type(box, 'hello there')
+  box.setSelectionRange(2, 2)
+  await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
+  scrollTo.mockClear()
+  // The browser has already put the caret where the pointer went down; the panel must not move it or the text.
+  box.setSelectionRange(8, 8)
+  fireEvent.mouseDown(box)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  expect(box.selectionStart).toBe(8)
+  expect(scrollTo).not.toHaveBeenCalled()
+  scrollTo.mockRestore()
+})
+
+test('on a desktop, the bar\'s Focus toggle hands the keys straight back to the text', async () => {
+  pretendDesktop()
+  setWritingPrefs({ focus: 'off' })
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  renderAt(`/write/${ID}?mode=free`)
+  const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
+  await userEvent.type(box, 'abc')
+  box.setSelectionRange(1, 1)
+  await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
+  expect(box).toHaveFocus()
+  expect(box.selectionStart).toBe(1)
+  // Turned on, the caret's line goes to the middle at once.
+  expect(scrollTo).toHaveBeenCalledWith(instant)
+  await userEvent.keyboard('x')
+  expect(box).toHaveValue('axbc')
+  scrollTo.mockRestore()
 })
 
 test('Keep typing returns to the text; a second Done counts only the new words', async () => {
@@ -187,6 +339,7 @@ test('Keep typing returns to the text; a second Done counts only the new words',
   await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'one two')
   await userEvent.click(screen.getByRole('button', { name: 'Done' }))
   expect(await screen.findByText("It's saved. You can always come back and type more.")).toBeInTheDocument()
+  expect(screen.getByText('You wrote 2 words in under a minute.')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Keep typing' }))
   const box = (await screen.findByRole('textbox', { name: 'Write' })) as HTMLTextAreaElement
   expect(box).toHaveFocus()

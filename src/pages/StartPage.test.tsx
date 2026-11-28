@@ -1,7 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { markFinished, newDraft, saveEntry } from '../db/entries'
+import { getEntry, markFinished, newDraft, saveEntry } from '../db/entries'
 import { routes } from '../routes'
 
 function renderAt(path = '/') {
@@ -57,4 +57,72 @@ test('Continue skips leading blank lines', async () => {
   await saveEntry({ ...newDraft('free'), text: '\n\n  hello there' })
   renderAt()
   expect(await screen.findByRole('link', { name: 'Continue: "hello there"' })).toBeInTheDocument()
+})
+
+/** A desktop-sized window with a mouse: every media query matches. */
+function pretendDesktop() {
+  vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }))
+}
+afterEach(() => vi.unstubAllGlobals())
+
+test('on a desktop, the first line is a focused text box', async () => {
+  pretendDesktop()
+  renderAt()
+  const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
+  expect(box).toHaveFocus()
+  expect(screen.queryByRole('button', { name: 'Just type something' })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Give me something to type about' })).toBeInTheDocument()
+})
+
+test('typing there starts a free entry with that text, and no keystroke is lost on the way', async () => {
+  pretendDesktop()
+  const router = renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'Hello')
+  expect(router.state.location.pathname).toMatch(/^\/write\/[0-9a-f-]{36}$/)
+  expect(router.state.location.search).toBe('?mode=free')
+  const canvas = await screen.findByRole('textbox', { name: 'Write' })
+  expect(canvas).toHaveValue('Hello')
+  expect(canvas).toHaveFocus()
+  expect((canvas as HTMLTextAreaElement).selectionStart).toBe(5)
+  const id = router.state.location.pathname.split('/').pop()!
+  await waitFor(async () => expect((await getEntry(id))?.text).toBe('Hello'), { timeout: 1500 })
+})
+
+test('the start text is handed over once: reloading the entry opens what was saved', async () => {
+  pretendDesktop()
+  const router = renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'Hello')
+  const id = router.state.location.pathname.split('/').pop()!
+  await waitFor(async () => expect((await getEntry(id))?.text).toBe('Hello'), { timeout: 1500 })
+  // A reload or Back keeps the history entry's state; the seed must not come back over the saved text.
+  expect(router.state.location.state).toBeNull()
+})
+
+test('Done counts every word of an entry started there, the first one too', async () => {
+  pretendDesktop()
+  renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just start typing something' }), 'I went home')
+  await userEvent.click(await screen.findByRole('button', { name: 'Done' }))
+  expect(await screen.findByText('You wrote 3 words in under a minute.')).toBeInTheDocument()
+})
+
+test('pasting there carries the whole paste', async () => {
+  pretendDesktop()
+  renderAt()
+  await userEvent.click(await screen.findByRole('textbox', { name: 'Just start typing something' }))
+  await userEvent.paste('Hello there')
+  expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('Hello there')
+})
+
+test('a composition is carried whole, not started on its first fragment', async () => {
+  pretendDesktop()
+  const router = renderAt()
+  const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
+  fireEvent.compositionStart(box)
+  fireEvent.change(box, { target: { value: 'か' } })
+  expect(router.state.location.pathname).toBe('/')
+  fireEvent.change(box, { target: { value: 'かな' } })
+  expect(router.state.location.pathname).toBe('/')
+  fireEvent.compositionEnd(box)
+  expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('かな')
 })

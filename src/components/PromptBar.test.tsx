@@ -2,8 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { Entry } from '../db/db'
 import { newDraft } from '../db/entries'
-import { CATEGORIES, PROMPTS, getPrompt, promptOfTheDay } from '../prompts/prompts'
-import { CATEGORY_LABELS } from './BrowsePrompts'
+import { CATEGORIES, CATEGORY_LABELS, PROMPTS, getPrompt, promptOfTheDay } from '../prompts/prompts'
 import { PromptBar } from './PromptBar'
 
 function setup(entry: Entry) {

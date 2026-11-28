@@ -1,21 +1,21 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptBar, PromptControls, PromptText } from '../components/PromptBar'
+import { SettingsPanel, SettingsSheet, WritingToggles } from '../components/WritingSettings'
+import { WritingSurface } from '../components/WritingSurface'
 import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
-import { useMediaQuery } from '../lib/useMediaQuery'
+import { isCentred, useFont, useWritingPrefs } from '../lib/prefs'
+import { scrollCaretToLine } from '../lib/typewriter'
+import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
-/** Larger than a phone: controls sit at the window edges, the column holds only the prompt and the text. */
-export const WIDE_QUERY = '(min-width: 40rem)'
-/** With a mouse, controls stay gone while typing until it moves (iA-style); without one they come back on a pause. */
-export const MOUSE_QUERY = '(hover: hover) and (pointer: fine)'
 const SAVE_FAILED = "Couldn't save. Copy your text somewhere safe."
 
 type Loaded = { id: string } & (
@@ -27,22 +27,39 @@ export function WritePage() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const mode = params.get('mode')
-  const [loaded, setLoaded] = useState<Loaded | null>(null)
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Typed on the desktop start screen: a brand-new id (a fresh randomUUID) that begins with those characters.
+  // Nothing to look up, so the canvas mounts and takes focus in the same commit as the navigation, and the
+  // keystrokes that follow land in it instead of on the page while the database answers.
+  const [seeded] = useState<Loaded | null>(() => {
+    const text = (location.state as { text?: unknown } | null)?.text
+    if (typeof text !== 'string' || text === '' || (mode !== 'free' && mode !== 'prompted')) return null
+    return { id, status: 'ready', entry: { ...newDraft(mode, Date.now(), id), text }, isNew: true }
+  })
+  const [loaded, setLoaded] = useState<Loaded | null>(seeded)
+
+  // Hand the start text over once. A reload or Back keeps a history entry's state, and must open what was saved.
+  useEffect(() => {
+    if (seeded) navigate(`${location.pathname}${location.search}`, { replace: true, state: null })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, [])
 
   useEffect(() => {
+    if (seeded?.id === id) return
     let cancelled = false
     getEntry(id).then(
       (existing) => {
-      if (cancelled) return
-      if (existing) {
-        setLoaded(
-          existing.deletedAt === undefined ? { id, status: 'ready', entry: existing, isNew: false } : { id, status: 'missing' },
-        )
-      } else if (mode === 'free' || mode === 'prompted') {
-        setLoaded({ id, status: 'ready', entry: newDraft(mode, Date.now(), id), isNew: true })
-      } else {
-        setLoaded({ id, status: 'missing' })
-      }
+        if (cancelled) return
+        if (existing) {
+          setLoaded(
+            existing.deletedAt === undefined ? { id, status: 'ready', entry: existing, isNew: false } : { id, status: 'missing' },
+          )
+        } else if (mode === 'free' || mode === 'prompted') {
+          setLoaded({ id, status: 'ready', entry: newDraft(mode, Date.now(), id), isNew: true })
+        } else {
+          setLoaded({ id, status: 'missing' })
+        }
       },
       () => {
         // The database can't be read (blocked storage). Let them type anyway, and say it won't be saved.
@@ -54,7 +71,7 @@ export function WritePage() {
     return () => {
       cancelled = true
     }
-  }, [id, mode])
+  }, [id, mode, seeded])
 
   // Ignore a result that belongs to a previous id while the new one loads.
   const current = loaded?.id === id ? loaded : null
@@ -81,14 +98,23 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const [keyboardInset, setKeyboardInset] = useState(0)
   const wide = useMediaQuery(WIDE_QUERY)
   const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
+  const [prefs] = useWritingPrefs()
+  const font = useFont()
+  const centred = isCentred(prefs)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   const entryRef = useRef(initial)
   const dirty = useRef(false)
   const saveTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const textarea = useRef<HTMLTextAreaElement>(null)
+  const caret = useRef<HTMLSpanElement>(null)
+  const recentre = useRef<() => void>(null)
+  // The selection the text had when the settings opened, given back when they close.
+  const savedSelection = useRef({ start: 0, end: 0 })
   // Per-session baseline for the Done screen; reset by "Keep typing".
-  const session = useRef({ isNew: openedAsNew, startWords: countWords(initial.text), timer: createActiveTimer() })
+  // A new entry starts from nothing, even one that opens with the characters typed on the start screen.
+  const session = useRef({ isNew: openedAsNew, startWords: openedAsNew ? 0 : countWords(initial.text), timer: createActiveTimer() })
   // The stored version this tab last saw (null: no row yet). Guards against overwriting newer text from another tab.
   const known = useRef<number | null>(openedAsNew ? null : initial.updatedAt)
 
@@ -154,6 +180,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     [flush],
   )
 
+  // An entry that opens with text already in it (typed on the start screen) is unsaved.
+  useEffect(() => {
+    if (openedAsNew && initial.text !== '') update({ text: initial.text })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
+  }, [])
+
   // Save on leaving (tab hidden, window blurred, page closed, canvas unmounted); refresh on coming back.
   useEffect(() => {
     const onHide = () => void flush()
@@ -207,6 +239,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     el.setSelectionRange(el.value.length, el.value.length)
   }, [done, wide])
 
+  // Centred, the caret's line belongs on the typewriter line from the start, not after the first keystroke.
+  // Again whenever the line can have moved without typing: focus turned on, another font, another layout.
+  useLayoutEffect(() => {
+    if (!done && centred) recentre.current?.()
+  }, [done, wide, centred, font])
+
   const onInput = (text: string) => {
     session.current.timer.tick(Date.now())
     update({ text })
@@ -233,6 +271,36 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     setDone({ isNew, wordsAdded: Math.max(0, totalWords - startWords), totalWords, activeMs: elapsed })
   }
 
+  const openSettings = () => {
+    const el = textarea.current
+    if (el) savedSelection.current = { start: el.selectionStart, end: el.selectionEnd }
+    setSettingsOpen(true)
+  }
+
+  const closeSettings = useCallback((clickedOn?: unknown) => {
+    setSettingsOpen(false)
+    const el = textarea.current
+    if (!el) return
+    // A click into the text places the caret itself. Restoring the old caret and re-centring first would move the
+    // text under the pointer, so the caret would land somewhere other than where they clicked.
+    if (clickedOn instanceof Node && el.contains(clickedOn)) return
+    // No browser scroll to bring the textarea into view: with focus off the page stays where they left it.
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(savedSelection.current.start, savedSelection.current.end)
+    // Whatever changed in the settings, the caret's line is back on the typewriter line.
+    recentre.current?.()
+  }, [])
+
+  // A click on a bar toggle leaves the keys with the button. Give them back to the text with the caret where it was,
+  // and no browser scroll (turning focus on centres the caret's line on its own).
+  const refocusText = () => {
+    const el = textarea.current
+    if (!el) return
+    const { selectionStart, selectionEnd } = el
+    el.focus({ preventScroll: true })
+    el.setSelectionRange(selectionStart, selectionEnd)
+  }
+
   const keepTyping = () => {
     session.current = { isNew: false, startWords: countWords(entryRef.current.text), timer: createActiveTimer() }
     setDone(null)
@@ -240,7 +308,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   if (done) return <DoneScreen stats={done} onKeepTyping={keepTyping} onBack={() => navigate('/')} />
 
-  const fadeClass = `transition-opacity duration-500 ${!faded ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
+  // Never fade the controls out from under open settings.
+  const hidden = faded && !settingsOpen
+  const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
+  // Focus (any kind) centres the typing line: room above and below, so the first and last lines can reach it.
+  // Prompt and text move together.
+  const columnPadding = centred ? 'pt-[45dvh] pb-[55dvh]' : ''
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)
     textarea.current?.focus()
@@ -251,11 +324,9 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     </p>
   )
   const writingArea = (
-    <textarea
-      ref={textarea}
-      aria-label="Write"
+    <WritingSurface
       value={entry.text}
-      onChange={(e) => onInput(e.target.value)}
+      onChange={onInput}
       onBlur={() => {
         setFaded(false)
         void flush()
@@ -266,12 +337,33 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           void finish()
         }
       }}
-      className="w-full flex-1 resize-none bg-transparent pb-32 text-xl leading-relaxed outline-none"
+      prefs={prefs}
+      textareaRef={textarea}
+      caretRef={caret}
+      onCaretMove={(how) => {
+        if (centred && caret.current) scrollCaretToLine(caret.current, how)
+      }}
+      recentreRef={recentre}
     />
   )
   const doneButton = (
     <button type="button" onClick={() => void finish()} className="text-muted hover:text-fg">
       Done
+    </button>
+  )
+
+  const settingsButton = (
+    <button
+      type="button"
+      aria-label="Writing settings"
+      aria-expanded={settingsOpen}
+      // The panel closes on any mousedown outside it. Keep this button's mousedown from reaching it,
+      // so a click here toggles the panel shut instead of closing and reopening it.
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={() => (settingsOpen ? closeSettings() : openSettings())}
+      className="hover:text-fg"
+    >
+      Aa
     </button>
   )
 
@@ -281,16 +373,24 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       <>
         <header
           data-testid="controls"
-          data-faded={faded}
+          data-faded={hidden}
           className={`text-muted fixed inset-x-0 top-0 z-10 flex items-baseline justify-between gap-6 px-6 py-5 ${fadeClass}`}
         >
-          <FontSwitch />
+          <div className="flex items-baseline gap-6">
+            <FontSwitch />
+            <WritingToggles onToggle={refocusText} />
+            {/* The settings panel opens under the button that opened it. */}
+            <span className="relative text-sm">
+              {settingsButton}
+              {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+            </span>
+          </div>
           <div className="flex items-baseline gap-8">
             <PromptControls entry={entry} onChange={onPromptChange} />
             <span className="text-sm">{doneButton}</span>
           </div>
         </header>
-        <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 pt-20">
+        <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding || 'pt-20'}`}>
           <PromptText entry={entry} className="pb-6" />
           {saveFailedLine}
           {writingArea}
@@ -300,20 +400,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6">
-      <header data-testid="controls" data-faded={faded} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
+    <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}>
+      <header data-testid="controls" data-faded={hidden} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
         <PromptBar entry={entry} onChange={onPromptChange} />
       </header>
       {saveFailedLine}
       {writingArea}
       <footer
-        data-faded={faded}
+        data-faded={hidden}
         className={`text-muted fixed inset-x-0 mx-auto flex max-w-[66ch] items-baseline justify-between px-6 ${fadeClass}`}
         style={{ bottom: `calc(1.5rem + ${keyboardInset}px)` }}
       >
-        <FontSwitch />
+        {settingsButton}
         {doneButton}
       </footer>
+      {settingsOpen && <SettingsSheet onClose={closeSettings} />}
     </div>
   )
 }

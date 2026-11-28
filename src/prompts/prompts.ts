@@ -2,6 +2,16 @@ import data from './prompts.json'
 
 export const CATEGORIES = ['question', 'memory', 'observation', 'imagine', 'gratitude', 'opinion'] as const
 export type Category = (typeof CATEGORIES)[number]
+
+export const CATEGORY_LABELS: Record<Category, string> = {
+  question: 'Questions',
+  memory: 'Memories',
+  observation: 'Observations',
+  imagine: 'Imagine',
+  gratitude: 'Gratitude',
+  opinion: 'Opinions',
+}
+
 export type Prompt = { id: string; category: Category; text: string }
 
 export const PROMPTS = data as Prompt[]

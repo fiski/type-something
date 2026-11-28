@@ -1,21 +1,54 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
 import { latestUnfinished } from '../db/entries'
+import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { firstLine } from '../lib/words'
 
 export function StartPage() {
   const navigate = useNavigate()
   const unfinished = useLiveQuery(latestUnfinished)
+  const wide = useMediaQuery(WIDE_QUERY)
+  const composing = useRef(false)
+  const started = useRef(false)
+  // Hand what was typed to a new free entry, once, however the browser orders its composition and input events.
+  const startWith = (text: string) => {
+    if (started.current || text === '') return
+    started.current = true
+    navigate(`/write/${crypto.randomUUID()}?mode=free`, { state: { text } })
+  }
   const start = (mode: EntryMode) => navigate(`/write/${crypto.randomUUID()}?mode=${mode}`)
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-12 px-6 py-16">
-      <h1 className="text-muted text-base">type something</h1>
+      <h1 className="sr-only">type something</h1>
       <div className="flex flex-col items-start gap-5 text-2xl sm:text-3xl">
-        <button type="button" onClick={() => start('free')} className="text-left hover:opacity-60">
-          Just type something
-        </button>
+        {wide ? (
+          <textarea
+            autoFocus
+            rows={1}
+            aria-label="Just start typing something"
+            placeholder="Just start typing something"
+            // Uncontrolled: a controlled empty value would be put back mid-composition and break an IME.
+            onCompositionStart={() => {
+              composing.current = true
+            }}
+            onChange={(e) => {
+              if (composing.current || (e.nativeEvent as InputEvent).isComposing) return
+              startWith(e.target.value)
+            }}
+            onCompositionEnd={(e) => {
+              composing.current = false
+              startWith(e.currentTarget.value)
+            }}
+            className="placeholder:text-muted w-full resize-none bg-transparent whitespace-nowrap outline-none"
+          />
+        ) : (
+          <button type="button" onClick={() => start('free')} className="text-left hover:opacity-60">
+            Just type something
+          </button>
+        )}
         <button type="button" onClick={() => start('prompted')} className="text-left hover:opacity-60">
           Give me something to type about
         </button>

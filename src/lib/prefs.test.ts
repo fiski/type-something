@@ -1,8 +1,22 @@
-import { applyFont, getFont, setFont } from './prefs'
+import { act, renderHook } from '@testing-library/react'
+import {
+  applyFont,
+  dimUnit,
+  getFont,
+  getWritingPrefs,
+  isCentred,
+  resetFontForTests,
+  resetWritingPrefsForTests,
+  setFont,
+  setWritingPrefs,
+  useWritingPrefs,
+} from './prefs'
 
 afterEach(() => {
   vi.restoreAllMocks()
   localStorage.clear()
+  resetWritingPrefsForTests()
+  resetFontForTests()
 })
 
 test('defaults to duo and remembers a choice', () => {
@@ -30,4 +44,59 @@ test('falls back to duo when storage throws', () => {
 test('applyFont sets the data-font attribute', () => {
   applyFont('quattro')
   expect(document.documentElement.dataset.font).toBe('quattro')
+})
+
+test('writing prefs default to typewriter', () => {
+  expect(getWritingPrefs()).toEqual({ focus: 'typewriter', lastFocus: 'typewriter' })
+})
+
+test('writing prefs are remembered', () => {
+  setWritingPrefs({ focus: 'paragraph' })
+  expect(localStorage.getItem('ts.focus')).toBe('paragraph')
+  expect(localStorage.getItem('ts.lastFocus')).toBe('paragraph')
+  expect(getWritingPrefs()).toEqual({ focus: 'paragraph', lastFocus: 'paragraph' })
+  resetWritingPrefsForTests()
+  expect(getWritingPrefs()).toEqual({ focus: 'paragraph', lastFocus: 'paragraph' })
+})
+
+test('turning focus off keeps the last kind', () => {
+  setWritingPrefs({ focus: 'paragraph' })
+  setWritingPrefs({ focus: 'off' })
+  expect(getWritingPrefs()).toEqual({ focus: 'off', lastFocus: 'paragraph' })
+  expect(localStorage.getItem('ts.lastFocus')).toBe('paragraph')
+})
+
+test('unknown stored values fall back', () => {
+  localStorage.setItem('ts.focus', 'loud')
+  localStorage.setItem('ts.lastFocus', 'off')
+  expect(getWritingPrefs()).toEqual({ focus: 'typewriter', lastFocus: 'typewriter' })
+})
+
+test('blocked storage still toggles for this page', () => {
+  vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    throw new Error('blocked')
+  })
+  expect(getWritingPrefs().focus).toBe('typewriter')
+  expect(() => setWritingPrefs({ focus: 'off' })).not.toThrow()
+  expect(getWritingPrefs().focus).toBe('off')
+})
+
+test.each([
+  ['off', false, null],
+  ['typewriter', true, null],
+  ['sentence', true, 'sentence'],
+  ['paragraph', true, 'paragraph'],
+] as const)('focus %s: centred %s, dims %s', (focus, centred, unit) => {
+  const prefs = { focus, lastFocus: 'typewriter' } as const
+  expect(isCentred(prefs)).toBe(centred)
+  expect(dimUnit(prefs)).toBe(unit)
+})
+
+test('subscribers hear changes', () => {
+  const { result } = renderHook(() => useWritingPrefs())
+  act(() => result.current[1]({ focus: 'sentence' }))
+  expect(result.current[0].focus).toBe('sentence')
 })

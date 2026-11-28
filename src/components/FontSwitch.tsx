@@ -1,5 +1,4 @@
-import { useState } from 'react'
-import { applyFont, getFont, setFont, type FontChoice } from '../lib/prefs'
+import { applyFont, setFont, useFont, type FontChoice } from '../lib/prefs'
 
 const OPTIONS: { value: FontChoice; label: string }[] = [
   { value: 'mono', label: 'Mono' },
@@ -8,10 +7,9 @@ const OPTIONS: { value: FontChoice; label: string }[] = [
 ]
 
 export function FontSwitch() {
-  const [font, setCurrent] = useState(getFont)
+  const font = useFont()
 
   const choose = (value: FontChoice) => {
-    setCurrent(value)
     setFont(value)
     applyFont(value)
   }

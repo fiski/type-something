@@ -1,11 +1,12 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { getFont } from '../lib/prefs'
+import { getFont, resetFontForTests } from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
 
 afterEach(() => {
   localStorage.clear()
   delete document.documentElement.dataset.font
+  resetFontForTests()
 })
 
 test('Duo is selected by default', () => {
@@ -21,4 +22,16 @@ test('choosing a font applies and remembers it', async () => {
   expect(document.documentElement.dataset.font).toBe('mono')
   expect(getFont()).toBe('mono')
   expect(screen.getByRole('button', { name: 'Mono' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('two switches stay in step: picking in one shows in both', async () => {
+  render(
+    <>
+      <FontSwitch />
+      <FontSwitch />
+    </>,
+  )
+  await userEvent.click(screen.getAllByRole('button', { name: 'Mono' })[1])
+  for (const mono of screen.getAllByRole('button', { name: 'Mono' })) expect(mono).toHaveAttribute('aria-pressed', 'true')
+  for (const duo of screen.getAllByRole('button', { name: 'Duo' })) expect(duo).toHaveAttribute('aria-pressed', 'false')
 })

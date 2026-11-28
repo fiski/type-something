@@ -12,12 +12,14 @@ const isVisible = (entry: Entry) => !entry.promptHidden && Boolean(entry.promptT
 
 /** The prompt line itself, or nothing while it's hidden. */
 export function PromptText({ entry, className = '' }: { entry: Entry; className?: string }) {
-  return isVisible(entry) ? <p className={`text-fg ${className}`}>{entry.promptText}</p> : null
+  return isVisible(entry) ? <p key={entry.promptText} className={`animate-fade-in-quick text-fg ${className}`}>{entry.promptText}</p> : null
 }
 
 /** hide · something else · similar · browse, or just "show" while the prompt is hidden. */
 export function PromptControls({ entry, onChange }: Props) {
   const [browsing, setBrowsing] = useState(false)
+  // Each refresh turns the icon once more, so the click visibly does something.
+  const [spins, setSpins] = useState(0)
   const closeBrowse = useCallback(() => setBrowsing(false), [])
 
   const show = () =>
@@ -39,7 +41,10 @@ export function PromptControls({ entry, onChange }: Props) {
         </button>
         <button
           type="button"
-          onClick={() => onChange(fromPrompt(newPrompt(entry.promptId)))}
+          onClick={() => {
+            setSpins((n) => n + 1)
+            onChange(fromPrompt(newPrompt(entry.promptId)))
+          }}
           aria-label="something else"
           title="something else"
           className="flex items-center self-center hover:text-fg"
@@ -47,8 +52,8 @@ export function PromptControls({ entry, onChange }: Props) {
           {/* Masked so the icon takes the button's text color, like the word controls beside it. */}
           <span
             aria-hidden="true"
-            className="block h-[1em] w-[0.826em] bg-current"
-            style={{ mask: `url("${refreshIcon}") center / contain no-repeat` }}
+            className="block h-[1em] w-[0.826em] bg-current transition-transform duration-500 ease-out-quiet"
+            style={{ mask: `url("${refreshIcon}") center / contain no-repeat`, transform: `rotate(${spins * 360}deg)` }}
           />
         </button>
         <button type="button" onClick={() => onChange(fromPrompt(similarPrompt(entry.promptId)))} className="hover:text-fg">

@@ -1,0 +1,139 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { setWritingPrefs, useWritingPrefs, type FocusSetting } from '../lib/prefs'
+import { FontSwitch } from './FontSwitch'
+
+const FOCUS_OPTIONS: { value: FocusSetting; label: string }[] = [
+  { value: 'off', label: 'Off' },
+  { value: 'typewriter', label: 'Typewriter' },
+  { value: 'sentence', label: 'Sentence' },
+  { value: 'paragraph', label: 'Paragraph' },
+]
+
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mb-4 last:mb-0">
+      <h3 className="text-muted mb-1 text-sm">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+export function WritingSettings() {
+  const [prefs] = useWritingPrefs()
+
+  return (
+    <div className="text-fg">
+      <Group title="Font">
+        <div className="flex min-h-11 items-center">
+          <FontSwitch />
+        </div>
+      </Group>
+      <Group title="Focus">
+        <div role="radiogroup" aria-label="Focus" className="flex flex-col">
+          {FOCUS_OPTIONS.map(({ value, label }) => {
+            const checked = prefs.focus === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={checked}
+                onClick={() => setWritingPrefs({ focus: value })}
+                className="flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
+              >
+                <span>{label}</span>
+                <span aria-hidden="true" className={`transition-opacity duration-150 ${checked ? 'opacity-100' : 'opacity-0'}`}>
+                  ✓
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="text-muted mt-1 text-sm">
+          Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest.
+        </p>
+      </Group>
+    </div>
+  )
+}
+
+function useEscape(onClose: () => void) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+}
+
+export function SettingsSheet({ onClose }: { onClose: () => void }) {
+  useEscape(onClose)
+
+  return (
+    <div data-testid="scrim" className="animate-fade-in-quick fixed inset-0 z-10 flex items-end bg-black/20" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Writing settings"
+        className="animate-sheet-in bg-bg w-full rounded-t-2xl px-6 pt-5 pb-8"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="mb-4 flex items-baseline justify-between">
+          <p className="text-muted">Writing settings</p>
+          <button type="button" onClick={onClose} className="text-muted hover:text-fg">
+            close
+          </button>
+        </div>
+        <WritingSettings />
+      </div>
+    </div>
+  )
+}
+
+/** `clickedOn` is where the pointer went down when a click outside closed it; absent for Escape. */
+export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useEscape(onClose)
+
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose(e.target as Node)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [onClose])
+
+  return (
+    <div
+      ref={ref}
+      // Not modal: the text and the bar stay usable around it, and it closes on any click outside.
+      role="dialog"
+      aria-label="Writing settings"
+      // Under the Aa button, its text in line with "Aa", at the bar's lower edge (the bar's py-5); full-size text again.
+      className="animate-drop-in bg-bg absolute top-full -left-5 z-10 mt-5 w-80 rounded-lg px-5 py-4 text-base shadow-[0_4px_24px_rgb(25_25_25/0.12)]"
+    >
+      <WritingSettings />
+    </div>
+  )
+}
+
+/** `onToggle` runs after each click, e.g. to give the keys back to the text. */
+export function WritingToggles({ onToggle }: { onToggle?: () => void }) {
+  const [prefs] = useWritingPrefs()
+  const focusOn = prefs.focus !== 'off'
+
+  return (
+    <div className="flex gap-3 text-sm">
+      <button
+        type="button"
+        aria-pressed={focusOn}
+        onClick={() => {
+          setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })
+          onToggle?.()
+        }}
+        className={focusOn ? 'text-fg' : 'text-muted hover:text-fg'}
+      >
+        Focus
+      </button>
+    </div>
+  )
+}
