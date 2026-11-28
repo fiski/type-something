@@ -13,8 +13,13 @@ export function StartPage() {
   const wide = useMediaQuery(WIDE_QUERY)
   const composing = useRef(false)
   const started = useRef(false)
-  // The bar shows the box is ready for keys: only while it has focus and nothing is being typed into it yet.
-  const [ready, setReady] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const [composingNow, setComposingNow] = useState(false)
+  // The bar shows the box is ready for keys, until something is being typed into it. On a desktop it needs focus;
+  // a phone cannot focus the box until it is tapped, so there the bar always invites that tap.
+  const showBar = !composingNow && (focused || !wide)
+  // The longer line does not fit a phone's width at this size.
+  const label = wide ? 'Just start typing something' : 'Just type something'
   // Hand what was typed to a new free entry, once, however the browser orders its composition and input events.
   const startWith = (text: string) => {
     if (started.current || text === '') return
@@ -27,44 +32,40 @@ export function StartPage() {
     <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-12 px-6 py-16">
       <h1 className="sr-only">type something</h1>
       <div className="flex flex-col items-start gap-5 text-2xl sm:text-3xl">
-        {wide ? (
-          <div className="relative w-full">
-            {ready && (
-              <span
-                aria-hidden
-                className="bg-fg animate-caret-blink pointer-events-none absolute top-1/2 left-0 h-[1.1em] w-[2px] -translate-y-1/2"
-              />
-            )}
-            <textarea
-              autoFocus
-              onFocus={() => setReady(true)}
-              onBlur={() => setReady(false)}
-              rows={1}
-              aria-label="Just start typing something"
-              placeholder="Just start typing something"
-              // Uncontrolled: a controlled empty value would be put back mid-composition and break an IME.
-              onCompositionStart={() => {
-                composing.current = true
-                setReady(false)
-              }}
-              onChange={(e) => {
-                if (composing.current || (e.nativeEvent as InputEvent).isComposing) return
-                startWith(e.target.value)
-              }}
-              onCompositionEnd={(e) => {
-                composing.current = false
-                startWith(e.currentTarget.value)
-              }}
-              className={`placeholder:text-muted block w-full resize-none bg-transparent whitespace-nowrap outline-none ${
-                ready ? 'caret-transparent' : ''
-              }`}
+        <div className="relative w-full">
+          {showBar && (
+            <span
+              aria-hidden
+              className="bg-fg animate-caret-blink pointer-events-none absolute top-1/2 left-0 h-[1.1em] w-[2px] -translate-y-1/2"
             />
-          </div>
-        ) : (
-          <button type="button" onClick={() => start('free')} className="group/underline text-left hover:opacity-60">
-            <HoverUnderline>Just type something</HoverUnderline>
-          </button>
-        )}
+          )}
+          <textarea
+            // A phone opens its keyboard only for a tap on the box itself, so there it waits for that tap.
+            autoFocus={wide}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
+            rows={1}
+            aria-label={label}
+            placeholder={label}
+            // Uncontrolled: a controlled empty value would be put back mid-composition and break an IME.
+            onCompositionStart={() => {
+              composing.current = true
+              setComposingNow(true)
+            }}
+            onChange={(e) => {
+              if (composing.current || (e.nativeEvent as InputEvent).isComposing) return
+              startWith(e.target.value)
+            }}
+            onCompositionEnd={(e) => {
+              composing.current = false
+              setComposingNow(false)
+              startWith(e.currentTarget.value)
+            }}
+            className={`placeholder:text-muted block w-full resize-none bg-transparent whitespace-nowrap outline-none ${
+              showBar ? 'caret-transparent' : ''
+            }`}
+          />
+        </div>
         <button
           type="button"
           onClick={() => start('prompted')}

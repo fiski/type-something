@@ -13,20 +13,37 @@ function renderAt(path = '/') {
 test('shows the two ways in and a link to history', async () => {
   renderAt()
   expect(await screen.findByRole('heading', { name: 'type something' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Just type something' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Just type something' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Give me something to type about' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/history')
 })
 
-test.each([
-  ['Give me something to type about', 'prompted'],
-  ['Just type something', 'free'],
-])('"%s" opens a new entry in %s mode', async (label, mode) => {
+test('"Give me something to type about" opens a new entry in prompted mode', async () => {
   const router = renderAt()
-  await userEvent.click(await screen.findByRole('button', { name: label }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Give me something to type about' }))
   const { pathname, search } = router.state.location
   expect(pathname).toMatch(/^\/write\/[0-9a-f-]{36}$/)
-  expect(search).toBe(`?mode=${mode}`)
+  expect(search).toBe('?mode=prompted')
+})
+
+// A phone opens its keyboard only for a tap on a text box, so the first line is one there too.
+test('on a phone, the first line is a text box with a blinking bar, waiting for a tap', async () => {
+  const { container } = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />)
+  const box = await screen.findByRole('textbox', { name: 'Just type something' })
+  expect(box).not.toHaveFocus()
+  expect(container.querySelector('.animate-caret-blink')).toBeInTheDocument()
+  await userEvent.click(box)
+  expect(box).toHaveFocus()
+  expect(container.querySelector('.animate-caret-blink')).toBeInTheDocument()
+})
+
+test('on a phone, typing there starts a free entry with that text, still focused', async () => {
+  const router = renderAt()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Just type something' }), 'Hi')
+  expect(router.state.location.search).toBe('?mode=free')
+  const canvas = await screen.findByRole('textbox', { name: 'Write' })
+  expect(canvas).toHaveValue('Hi')
+  expect(canvas).toHaveFocus()
 })
 
 test('no Continue link without an unfinished entry', async () => {
@@ -70,7 +87,6 @@ test('on a desktop, the first line is a focused text box', async () => {
   renderAt()
   const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
   expect(box).toHaveFocus()
-  expect(screen.queryByRole('button', { name: 'Just type something' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Give me something to type about' })).toBeInTheDocument()
 })
 
