@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "type-something",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // A client-side router: /write/... and /history load the app, not a 404, on a refresh or a shared link.
+    "not_found_handling": "single-page-application"
+  },
+  // Branch builds run `wrangler preview`, which needs this block (it can stay empty).
+  "previews": {}
+}
