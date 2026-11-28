@@ -26,7 +26,7 @@ export function WritingSettings() {
     <div className="text-fg">
       <Group title="Font">
         <div className="flex min-h-11 items-center">
-          <FontSwitch />
+          <FontSwitch markCurrent />
         </div>
       </Group>
       <Group title="Focus">

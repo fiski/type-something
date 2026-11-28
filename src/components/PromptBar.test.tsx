@@ -13,18 +13,18 @@ function setup(entry: Entry) {
 
 const prompted = () => newDraft('prompted')
 
-/** Opens the Prompt menu and returns it. */
+/** Opens the Nudge me menu and returns it. */
 async function openMenu() {
-  await userEvent.click(screen.getByRole('button', { name: 'Prompt' }))
-  return screen.getByRole('dialog', { name: 'Prompt options' })
+  await userEvent.click(screen.getByRole('button', { name: 'Nudge me' }))
+  return screen.getByRole('dialog', { name: 'Nudge options' })
 }
 const items = (menu: HTMLElement) => within(menu).getAllByRole('button').map((b) => b.textContent)
 
-test('a visible prompt shows its text and one Prompt button, with every action in its menu', async () => {
+test('a visible prompt shows its text and one Nudge me button, with every action in its menu', async () => {
   const entry = prompted()
   setup(entry)
   expect(screen.getByText(entry.promptText!)).toBeInTheDocument()
-  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Prompt'])
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Nudge me'])
   expect(items(await openMenu())).toEqual(['Hide prompt', 'Something else', 'Similar', 'Browse all…'])
 })
 
@@ -60,7 +60,7 @@ test('Something else picks a different prompt, shows it, and keeps the menu open
   expect(patch.promptId).not.toBe(entry.promptId)
   expect(getPrompt(patch.promptId)?.text).toBe(patch.promptText)
   expect(patch.promptHidden).toBe(false)
-  expect(screen.getByRole('dialog', { name: 'Prompt options' })).toBeInTheDocument()
+  expect(screen.getByRole('dialog', { name: 'Nudge options' })).toBeInTheDocument()
 })
 
 test('Similar picks a different prompt from the same category', async () => {
@@ -79,7 +79,7 @@ test('an entry whose prompt was removed shows its snapshot and Similar still wor
   expect(getPrompt(onChange.mock.calls[0][0].promptId)).toBeDefined()
 })
 
-test('the menu closes on Escape, on a click outside, and on the Prompt button again', async () => {
+test('the menu closes on Escape, on a click outside, and on the Nudge me button again', async () => {
   setup(prompted())
   await openMenu()
   await userEvent.keyboard('{Escape}')
@@ -88,7 +88,7 @@ test('the menu closes on Escape, on a click outside, and on the Prompt button ag
   await userEvent.click(document.body)
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   await openMenu()
-  await userEvent.click(screen.getByRole('button', { name: 'Prompt' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Nudge me' }))
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
