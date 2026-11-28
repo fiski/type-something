@@ -16,9 +16,14 @@ function renderAt(path: string) {
   return { router, ...view }
 }
 
+// jsdom lays every caret out at the top. Start each page scrolled away from that, so a re-centre is a real scroll
+// (the typewriter skips a scroll to where the page already is).
+beforeEach(() => vi.stubGlobal('scrollY', 500))
+
 afterEach(() => {
   localStorage.clear()
   resetWritingPrefsForTests()
+  vi.unstubAllGlobals()
 })
 
 const sleep = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)))
@@ -244,6 +249,24 @@ test('on a phone, an open keyboard adds its height to the room below the text, a
   await sleep(KEYBOARD_SETTLE_MS + 50)
   expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
   expect(scrollTo).not.toHaveBeenCalled()
+
+  // A suggestion bar appearing over the keys is not the keyboard changing: no re-centring.
+  act(() => {
+    vv.height = window.innerHeight - 340
+    vv.dispatchEvent(new Event('resize'))
+  })
+  await sleep(KEYBOARD_SETTLE_MS + 50)
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
+  expect(scrollTo).not.toHaveBeenCalled()
+
+  // The keyboard closing is.
+  act(() => {
+    vv.height = window.innerHeight
+    vv.dispatchEvent(new Event('resize'))
+  })
+  await sleep(KEYBOARD_SETTLE_MS + 50)
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('')
+  expect(scrollTo).toHaveBeenCalled()
   scrollTo.mockRestore()
   vi.unstubAllGlobals()
 })

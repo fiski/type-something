@@ -30,6 +30,18 @@ test('scrolls the window so the caret sits on the typewriter line', () => {
   expect(scrollTo).toHaveBeenCalledWith({ top: 355, behavior: 'smooth' })
 })
 
+test('does not scroll when the caret is already on the line, or less than a pixel off', () => {
+  vi.stubGlobal('innerHeight', 800)
+  vi.stubGlobal('scrollY', 355.4)
+  const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
+  const caret = document.createElement('span')
+  vi.spyOn(caret, 'getBoundingClientRect').mockReturnValue({ top: 600 - 255, height: 30 } as DOMRect)
+
+  scrollCaretToLine(caret)
+
+  expect(scrollTo).not.toHaveBeenCalled()
+})
+
 test('uses instant scrolling when the user prefers reduced motion', () => {
   vi.stubGlobal('innerHeight', 800)
   vi.stubGlobal('scrollY', 100)
