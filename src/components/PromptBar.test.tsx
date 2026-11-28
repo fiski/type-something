@@ -20,12 +20,28 @@ async function openMenu() {
 }
 const items = (menu: HTMLElement) => within(menu).getAllByRole('button').map((b) => b.textContent)
 
-test('a visible prompt shows its text and one Nudge me button, with every action in its menu', async () => {
+test('a visible prompt shows its text, a refresh button and Nudge me, with every action in its menu', async () => {
   const entry = prompted()
   setup(entry)
   expect(screen.getByText(entry.promptText!)).toBeInTheDocument()
-  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Nudge me'])
+  expect(screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual(['Another prompt', 'Nudge me'])
   expect(items(await openMenu())).toEqual(['Hide prompt', 'Something else', 'Similar', 'Browse all…'])
+})
+
+test('the refresh button beside a prompted entry swaps in a different prompt', async () => {
+  const entry = prompted()
+  const onChange = setup(entry)
+  await userEvent.click(screen.getByRole('button', { name: 'Another prompt' }))
+  const patch = onChange.mock.calls[0][0]
+  expect(patch.promptId).not.toBe(entry.promptId)
+  expect(getPrompt(patch.promptId)?.text).toBe(patch.promptText)
+})
+
+test('a free entry that picked a prompt gets no refresh button beside it', () => {
+  const day = promptOfTheDay(new Date())
+  setup({ ...newDraft('free'), promptId: day.id, promptText: day.text, promptHidden: false })
+  expect(screen.getByText(day.text)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Another prompt' })).not.toBeInTheDocument()
 })
 
 test('Hide prompt hides it and closes the menu', async () => {

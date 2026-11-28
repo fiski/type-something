@@ -427,7 +427,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           </div>
         </header>
         <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding || 'pt-20'}`}>
-          <PromptText entry={entry} className="pb-6" />
+          <PromptText entry={entry} onChange={onPromptChange} className="pb-6" />
           {saveFailedLine}
           {writingArea}
         </div>

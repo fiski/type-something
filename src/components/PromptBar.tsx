@@ -11,9 +11,49 @@ const fromPrompt = (p: Prompt): Partial<Entry> => ({ promptId: p.id, promptText:
 
 const isVisible = (entry: Entry) => !entry.promptHidden && Boolean(entry.promptText)
 
+/** The refresh arrows, masked so they take the text color. Each new `spins` turns them once more. */
+function RefreshIcon({ spins }: { spins: number }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="block h-[0.85em] w-[0.7em] bg-current transition-transform duration-500 ease-out-quiet"
+      style={{ mask: `url("${refreshIcon}") center / contain no-repeat`, transform: `rotate(${spins * 360}deg)` }}
+    />
+  )
+}
+
+type TextProps = {
+  entry: Entry
+  className?: string
+  /** Given, a prompted entry gets a refresh button after its prompt that swaps in another one. */
+  onChange?: (patch: Partial<Entry>) => void
+}
+
 /** The prompt line itself, or nothing while it's hidden. */
-export function PromptText({ entry, className = '' }: { entry: Entry; className?: string }) {
-  return isVisible(entry) ? <p key={entry.promptText} className={`animate-fade-in-quick text-fg ${className}`}>{entry.promptText}</p> : null
+export function PromptText({ entry, className = '', onChange }: TextProps) {
+  const [spins, setSpins] = useState(0)
+  if (!isVisible(entry)) return null
+  return (
+    <p className={`text-fg ${className}`}>
+      {/* Keyed so each new prompt fades in; the button stays put, so its spin carries on. */}
+      <span key={entry.promptText} className="animate-fade-in-quick">
+        {entry.promptText}
+      </span>
+      {entry.mode === 'prompted' && onChange && (
+        <button
+          type="button"
+          aria-label="Another prompt"
+          onClick={() => {
+            setSpins((n) => n + 1)
+            onChange(fromPrompt(newPrompt(entry.promptId)))
+          }}
+          className="text-muted hover:text-fg -my-2 ml-1 inline-flex translate-y-[0.1em] p-2 align-baseline transition-colors"
+        >
+          <RefreshIcon spins={spins} />
+        </button>
+      )}
+    </p>
+  )
 }
 
 type ControlsProps = Props & {
@@ -106,12 +146,9 @@ export function PromptControls({ entry, onChange, onOpenChange }: ControlsProps)
             }}
           >
             <HoverUnderline>Something else</HoverUnderline>
-            {/* Masked so the icon takes the text color. */}
-            <span
-              aria-hidden="true"
-              className="text-muted block h-[0.85em] w-[0.7em] bg-current transition-transform duration-500 ease-out-quiet"
-              style={{ mask: `url("${refreshIcon}") center / contain no-repeat`, transform: `rotate(${spins * 360}deg)` }}
-            />
+            <span className="text-muted">
+              <RefreshIcon spins={spins} />
+            </span>
           </button>
           {entry.promptId && (
             <button type="button" className={ITEM} onClick={() => pick(similarPrompt(entry.promptId))}>
@@ -155,7 +192,7 @@ export function PromptBar({ entry, onChange, onOpenChange }: ControlsProps) {
   return (
     // The button stays on the right, so its menu (anchored to its right edge) opens on screen.
     <div className="flex w-full items-baseline justify-between gap-6">
-      <PromptText entry={entry} className="min-w-0" />
+      <PromptText entry={entry} onChange={onChange} className="min-w-0" />
       <PromptControls entry={entry} onChange={onChange} onOpenChange={onOpenChange} />
     </div>
   )
