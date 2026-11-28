@@ -1,6 +1,6 @@
 # type-something v1 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** A local-only, installable writing app: pick "just type" or "give me a prompt", write on a calm canvas, press Done, browse history. No accounts, no server.
 
@@ -75,11 +75,11 @@ Tests sit next to their module as `*.test.ts(x)`.
 **Interfaces:**
 - Produces: `routes: RouteObject[]` from `src/routes.tsx` (pages are placeholders rendering an `<h1>` until their tasks); Tailwind colour utilities `bg-bg`, `text-fg`, `text-muted`; CSS var `--font-text`; `npm test` (vitest run), `npm run dev`, `npm run build`.
 
-- [ ] **Step 1: Scaffold** with `npm create vite@latest . -- --template react-ts` in the repo root (keep existing `docs/`, `fonts/`). Remove the template's demo assets/CSS. Install `react-router dexie dexie-react-hooks`, dev: `tailwindcss @tailwindcss/vite vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom fake-indexeddb`.
-- [ ] **Step 2: Move fonts** — `git mv fonts public/fonts`; in `index.html` add `<link rel="stylesheet" href="/fonts/fonts.css">`, `<html lang="en">`, `<title>type something</title>`, `<meta name="theme-color" content="#F7F7F7">`.
-- [ ] **Step 3: Tokens** in `src/index.css`: `@import "tailwindcss";` then `@theme { --color-bg: #F7F7F7; --color-fg: #191919; --color-muted: rgb(25 25 25 / 0.45); }`; `:root { --font-text: "iA Writer Duo", ui-monospace, monospace; }`, `:root[data-font="mono"]` → `"iA Writer Mono"`, `[data-font="quattro"]` → `"iA Writer Quattro"`; `body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-text); }`.
-- [ ] **Step 4: Vitest config** in `vite.config.ts`: `test: { environment: 'jsdom', setupFiles: ['src/test/setup.ts'], globals: true }`. `setup.ts` imports `@testing-library/jest-dom/vitest` and `fake-indexeddb/auto`. Scripts: `"test": "vitest run"`.
-- [ ] **Step 5: Write the failing smoke test** `src/routes.test.tsx`:
+- [x] **Step 1: Scaffold** with `npm create vite@latest . -- --template react-ts` in the repo root (keep existing `docs/`, `fonts/`). Remove the template's demo assets/CSS. Install `react-router dexie dexie-react-hooks`, dev: `tailwindcss @tailwindcss/vite vitest jsdom @testing-library/react @testing-library/user-event @testing-library/jest-dom fake-indexeddb`.
+- [x] **Step 2: Move fonts** — `git mv fonts public/fonts`; in `index.html` add `<link rel="stylesheet" href="/fonts/fonts.css">`, `<html lang="en">`, `<title>type something</title>`, `<meta name="theme-color" content="#F7F7F7">`.
+- [x] **Step 3: Tokens** in `src/index.css`: `@import "tailwindcss";` then `@theme { --color-bg: #F7F7F7; --color-fg: #191919; --color-muted: rgb(25 25 25 / 0.45); }`; `:root { --font-text: "iA Writer Duo", ui-monospace, monospace; }`, `:root[data-font="mono"]` → `"iA Writer Mono"`, `[data-font="quattro"]` → `"iA Writer Quattro"`; `body { background: var(--color-bg); color: var(--color-fg); font-family: var(--font-text); }`.
+- [x] **Step 4: Vitest config** in `vite.config.ts`: `test: { environment: 'jsdom', setupFiles: ['src/test/setup.ts'], globals: true }`. `setup.ts` imports `@testing-library/jest-dom/vitest` and `fake-indexeddb/auto`. Scripts: `"test": "vitest run"`.
+- [x] **Step 5: Write the failing smoke test** `src/routes.test.tsx`:
 
 ```tsx
 test.each([['/', /type something/i], ['/history', /history/i], ['/write/abc?mode=free', /write/i]])(
@@ -89,10 +89,10 @@ test.each([['/', /type something/i], ['/history', /history/i], ['/write/abc?mode
   })
 ```
 
-- [ ] **Step 6: Run** `npm test` — Expected: FAIL (`routes` not defined).
-- [ ] **Step 7: Implement** `routes` with placeholder pages (`<h1>type something</h1>`, `<h1>History</h1>`, `<h1 className="sr-only">Write</h1>`); `main.tsx` renders `RouterProvider` with `createBrowserRouter(routes)`.
-- [ ] **Step 8: Verify** `npm test` PASS; `npm run build` succeeds; `npm run dev` page shows `#F7F7F7` background and Duo font (check computed style in devtools).
-- [ ] **Step 9: Commit** `chore: scaffold Vite React app with Tailwind, router, tests; move fonts to public/`.
+- [x] **Step 6: Run** `npm test` — Expected: FAIL (`routes` not defined).
+- [x] **Step 7: Implement** `routes` with placeholder pages (`<h1>type something</h1>`, `<h1>History</h1>`, `<h1 className="sr-only">Write</h1>`); `main.tsx` renders `RouterProvider` with `createBrowserRouter(routes)`.
+- [x] **Step 8: Verify** `npm test` PASS; `npm run build` succeeds; `npm run dev` page shows `#F7F7F7` background and Duo font (check computed style in devtools).
+- [x] **Step 9: Commit** `chore: scaffold Vite React app with Tailwind, router, tests; move fonts to public/`.
 
 ### Task 2: Prompts
 
@@ -109,7 +109,7 @@ test.each([['/', /type something/i], ['/history', /history/i], ['/write/abc?mode
   - `newPrompt(currentId: string | undefined, rng = Math.random, prompts = PROMPTS): Prompt`
   - `similarPrompt(currentId: string | undefined, rng = Math.random, prompts = PROMPTS): Prompt`
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```ts
 test('data: ~100 prompts, unique kebab ids, every category used', () => {
@@ -136,11 +136,11 @@ test('similarPrompt falls back to newPrompt for an unknown id', () => {
 })
 ```
 
-- [ ] **Step 2: Run** `npm test -- prompts` — Expected: FAIL (module missing).
-- [ ] **Step 3: Write `prompts.json`**: ~100 short English prompts across the six categories (roughly even), warm and low-pressure, no "you should". IDs are slugs of the text. Example: `{ "id": "notice-on-the-way", "category": "observation", "text": "What did you notice on the way here?" }`.
-- [ ] **Step 4: Implement `prompts.ts`.** Prompt of the day: format the local date as `YYYY-MM-DD`, hash with djb2 (`h = 5381; h = (h * 33) ^ charCode`, kept unsigned with `>>> 0`), index `h % prompts.length`. `similarPrompt` falls back to `newPrompt` when the id is unknown or the category has no other prompt.
-- [ ] **Step 5: Run** `npm test -- prompts` — Expected: PASS.
-- [ ] **Step 6: Commit** `feat: add hand-written prompts and prompt selection`.
+- [x] **Step 2: Run** `npm test -- prompts` — Expected: FAIL (module missing).
+- [x] **Step 3: Write `prompts.json`**: ~100 short English prompts across the six categories (roughly even), warm and low-pressure, no "you should". IDs are slugs of the text. Example: `{ "id": "notice-on-the-way", "category": "observation", "text": "What did you notice on the way here?" }`.
+- [x] **Step 4: Implement `prompts.ts`.** Prompt of the day: format the local date as `YYYY-MM-DD`, hash with djb2 (`h = 5381; h = (h * 33) ^ charCode`, kept unsigned with `>>> 0`), index `h % prompts.length`. `similarPrompt` falls back to `newPrompt` when the id is unknown or the category has no other prompt.
+- [x] **Step 5: Run** `npm test -- prompts` — Expected: PASS.
+- [x] **Step 6: Commit** `feat: add hand-written prompts and prompt selection`.
 
 ### Task 3: Small pure helpers
 
@@ -155,7 +155,7 @@ test('similarPrompt falls back to newPrompt for an unknown id', () => {
   - `dayLabel(ts: number, now: number): string`
   - `type FontChoice = 'mono' | 'duo' | 'quattro'`; `getFont(): FontChoice`; `setFont(f: FontChoice): void`; `applyFont(f: FontChoice): void` (sets `document.documentElement.dataset.font`). Storage key `ts.font`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```ts
 // words
@@ -180,10 +180,10 @@ expect(getFont()).toBe('duo'); setFont('mono'); expect(getFont()).toBe('mono')
 vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') }); expect(getFont()).toBe('duo')
 ```
 
-- [ ] **Step 2: Run** `npm test -- lib` — Expected: FAIL.
-- [ ] **Step 3: Implement** each module. `formatDuration`: `< 60 000` → `under a minute`, else `Math.round(ms / 60 000)` with singular at 1. `dayLabel` builds the string from `toLocaleDateString('en-GB', { weekday: 'short' })` etc. so commas never appear; year only when it differs from `now`'s year. `prefs` wraps every storage access in try/catch and ignores unknown stored values.
-- [ ] **Step 4: Run** `npm test -- lib` — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: add word count, active time, done copy, date labels, font prefs`.
+- [x] **Step 2: Run** `npm test -- lib` — Expected: FAIL.
+- [x] **Step 3: Implement** each module. `formatDuration`: `< 60 000` → `under a minute`, else `Math.round(ms / 60 000)` with singular at 1. `dayLabel` builds the string from `toLocaleDateString('en-GB', { weekday: 'short' })` etc. so commas never appear; year only when it differs from `now`'s year. `prefs` wraps every storage access in try/catch and ignores unknown stored values.
+- [x] **Step 4: Run** `npm test -- lib` — Expected: PASS.
+- [x] **Step 5: Commit** `feat: add word count, active time, done copy, date labels, font prefs`.
 
 ### Task 4: Entry storage
 
@@ -206,7 +206,7 @@ vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Erro
   - `latestUnfinished(): Promise<Entry | undefined>` — most recent by `updatedAt` among non-tombstoned; returned only if it has no `finishedAt`
   - `requestPersistence(): Promise<void>` — calls `navigator.storage?.persist?.()` once per page load, swallows errors
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```ts
 test('blank draft is not persisted', async () => {
@@ -234,10 +234,10 @@ test('latestUnfinished', async () => {
 })
 ```
 
-- [ ] **Step 2: Run** `npm test -- db/entries` — Expected: FAIL.
-- [ ] **Step 3: Implement** `db.ts` and `entries.ts`. `saveEntry` skips only when the text is blank **and** no row with that id exists. `saveEntry` calls `requestPersistence()` on its first `'saved'`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: store entries in IndexedDB with tombstones`.
+- [x] **Step 2: Run** `npm test -- db/entries` — Expected: FAIL.
+- [x] **Step 3: Implement** `db.ts` and `entries.ts`. `saveEntry` skips only when the text is blank **and** no row with that id exists. `saveEntry` calls `requestPersistence()` on its first `'saved'`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: store entries in IndexedDB with tombstones`.
 
 ### Task 5: Export and import
 
@@ -254,7 +254,7 @@ test('latestUnfinished', async () => {
   - `exportAll(now = Date.now()): Promise<{ filename: string; blob: Blob }>` — filename `type-something-YYYY-MM-DD.json` (local date)
   - `importFromText(text: string): Promise<{ added: number; updated: number }>`
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
 
 ```ts
 test('export excludes tombstones', () => {
@@ -276,10 +276,10 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 
 (`e()` is a test helper building a full valid `Entry` with overrides.)
 
-- [ ] **Step 2: Run** `npm test -- backup` — Expected: FAIL.
-- [ ] **Step 3: Implement.** `parseExport` validates every entry's required fields and types (`id` string, `text` string, numeric `createdAt`/`updatedAt`/`activeMs`, `mode` in the enum, `promptHidden` boolean). `importFromText` compares against **all** local rows, tombstones included, and writes in one `bulkPut` transaction.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: export and import entries as a versioned JSON backup`.
+- [x] **Step 2: Run** `npm test -- backup` — Expected: FAIL.
+- [x] **Step 3: Implement.** `parseExport` validates every entry's required fields and types (`id` string, `text` string, numeric `createdAt`/`updatedAt`/`activeMs`, `mode` in the enum, `promptHidden` boolean). `importFromText` compares against **all** local rows, tombstones included, and writes in one `bulkPut` transaction.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: export and import entries as a versioned JSON backup`.
 
 ### Task 6: Start page
 
@@ -291,14 +291,14 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 - Consumes: `latestUnfinished` (Task 4).
 - Produces: navigation contract `"/write/<uuid>?mode=free|prompted"` for a new entry, `"/write/<id>"` to reopen one.
 
-- [ ] **Step 1: Write failing tests** (render via `createMemoryRouter(routes)`):
+- [x] **Step 1: Write failing tests** (render via `createMemoryRouter(routes)`):
   - heading `type something`; buttons `Just type something`, `Give me something to type about`; link `History` → `/history`.
   - clicking `Give me something to type about` lands on a path matching `/^\/write\/[0-9a-f-]{36}\?mode=prompted$/` (assert via `router.state.location`); `Just type something` → `?mode=free`.
   - no unfinished entry → no `Continue` link; with an unfinished entry whose text is `"I woke up and the light was strange\nsecond line"` → link with accessible name `Continue: "I woke up and the light was strange"` pointing at `/write/<id>`; first line truncated to 60 chars with `…`.
-- [ ] **Step 2: Run** `npm test -- StartPage` — Expected: FAIL.
-- [ ] **Step 3: Implement** with `useLiveQuery(latestUnfinished)`. Layout per the spec sketch: centred, generous whitespace, buttons as plain text links styled large, no boxes needed.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: start page with two ways in and continue link`.
+- [x] **Step 2: Run** `npm test -- StartPage` — Expected: FAIL.
+- [x] **Step 3: Implement** with `useLiveQuery(latestUnfinished)`. Layout per the spec sketch: centred, generous whitespace, buttons as plain text links styled large, no boxes needed.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: start page with two ways in and continue link`.
 
 ### Task 7: Canvas — writing, autosave, Done trigger
 
@@ -310,7 +310,7 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 - Consumes: `newDraft`, `getEntry`, `saveEntry`, `discardIfEmpty`, `markFinished`, `countWords`, `createActiveTimer`.
 - Produces: `WritePage` holds `entry: Entry` in state and passes `entry` + `onChange(patch: Partial<Entry>)` to `PromptBar` (Task 8); on Done it renders `DoneScreen` (Task 9) with `{ isNew, wordsAdded, totalWords, activeMs, onKeepTyping(), onBack() }`. Until Task 9 exists, render the headline text from `doneCopy` directly.
 
-- [ ] **Step 1: Write failing tests** (fake timers where noted):
+- [x] **Step 1: Write failing tests** (fake timers where noted):
   - `/write/<new id>?mode=free` → empty, focused `textbox` (label `Write`), nothing in db.
   - type `hello world`, advance 400 ms → db row with `text: 'hello world'`.
   - type `abc` then immediately `fireEvent(window, new Event('pagehide'))` (no timer advance) → db has `abc`. **(Review Focus 1)**
@@ -321,11 +321,11 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
   - Done with blank text on a new draft → navigates to `/`, nothing in db; on a persisted entry emptied → tombstoned, navigates to `/`.
   - leaving the page (unmount) with a persisted-then-emptied entry → tombstoned.
   - controls fade: after typing, the controls container has `data-faded="true"`; after `mousemove` or 1 500 ms without input, `data-faded="false"`.
-- [ ] **Step 2: Run** `npm test -- WritePage` — Expected: FAIL.
-- [ ] **Step 3: Implement.** Load with `getEntry(id)`; absent + valid `?mode=` → `newDraft(mode, Date.now(), id)`; absent without mode or tombstoned → `<Navigate to="/" replace />`. Autosave: debounce 400 ms; flush on `blur`, `visibilitychange` (hidden), `pagehide`, and unmount; then `discardIfEmpty` on unmount. Session baseline: `startWords = countWords(text)` and a fresh `createActiveTimer()` when the canvas opens; `tick(Date.now())` on each input; `isNew` = entry had no row when the canvas opened; on Done also add `elapsedMs()` to `entry.activeMs`. Textarea: plain `<textarea>`, no spellcheck styling changes, centred column `max-w-[66ch]`, `font-family: var(--font-text)`, ~20px/1.6. Keep the Done button above the phone keyboard by offsetting it with `window.visualViewport` (`height + offsetTop` vs `innerHeight`) on `resize`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Manual check** in `npm run dev` on a narrow window: type, close tab, reopen via Start → Continue shows the text.
-- [ ] **Step 6: Commit** `feat: writing canvas with autosave and Done`.
+- [x] **Step 2: Run** `npm test -- WritePage` — Expected: FAIL.
+- [x] **Step 3: Implement.** Load with `getEntry(id)`; absent + valid `?mode=` → `newDraft(mode, Date.now(), id)`; absent without mode or tombstoned → `<Navigate to="/" replace />`. Autosave: debounce 400 ms; flush on `blur`, `visibilitychange` (hidden), `pagehide`, and unmount; then `discardIfEmpty` on unmount. Session baseline: `startWords = countWords(text)` and a fresh `createActiveTimer()` when the canvas opens; `tick(Date.now())` on each input; `isNew` = entry had no row when the canvas opened; on Done also add `elapsedMs()` to `entry.activeMs`. Textarea: plain `<textarea>`, no spellcheck styling changes, centred column `max-w-[66ch]`, `font-family: var(--font-text)`, ~20px/1.6. Keep the Done button above the phone keyboard by offsetting it with `window.visualViewport` (`height + offsetTop` vs `innerHeight`) on `resize`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Manual check** in `npm run dev` on a narrow window: type, close tab, reopen via Start → Continue shows the text.
+- [x] **Step 6: Commit** `feat: writing canvas with autosave and Done`.
 
 ### Task 8: Prompt bar, browse panel, font switch
 
@@ -337,7 +337,7 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 - Consumes: `PROMPTS`, `CATEGORIES`, `getPrompt`, `promptOfTheDay`, `newPrompt`, `similarPrompt` (Task 2); `getFont`, `setFont`, `applyFont` (Task 3); `entry`/`onChange` from Task 7.
 - Produces: `<PromptBar entry onChange />`, `<FontSwitch />`.
 
-- [ ] **Step 1: Write failing tests** (`PromptBar` rendered alone with a spy `onChange`):
+- [x] **Step 1: Write failing tests** (`PromptBar` rendered alone with a spy `onChange`):
   - prompted entry → shows `promptText` and buttons `hide`, `new`, `similar`, `browse`.
   - `hide` → `onChange({ promptHidden: true })`; when hidden only `show` is visible and the text is not.
   - free entry with no prompt, `show` → `onChange` with `promptHidden: false` and today's prompt id/text.
@@ -345,10 +345,10 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
   - entry with `promptId: 'no-longer-exists', promptText: 'Old prompt'` → shows `Old prompt`; `similar` still produces a valid prompt. **(Review Focus 5)**
   - `browse` → dialog listing every prompt under its category heading; clicking one → `onChange` with that prompt and the dialog closes; `Escape` closes it.
   - `FontSwitch`: shows `Mono`, `Duo`, `Quattro` with `Duo` pressed by default; clicking `Mono` sets `document.documentElement.dataset.font === 'mono'` and persists via `setFont`.
-- [ ] **Step 2: Run** `npm test -- components` — Expected: FAIL.
-- [ ] **Step 3: Implement** and mount both in the canvas controls row (they fade with the other controls). Browse uses a native `<dialog>`.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: prompt controls, prompt browser and font switch`.
+- [x] **Step 2: Run** `npm test -- components` — Expected: FAIL.
+- [x] **Step 3: Implement** and mount both in the canvas controls row (they fade with the other controls). Browse uses a native `<dialog>`.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: prompt controls, prompt browser and font switch`.
 
 ### Task 9: Done screen
 
@@ -359,15 +359,15 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 **Interfaces:**
 - Consumes: `doneCopy`, `DONE_REASSURANCE` (Task 3); props from Task 7.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - new entry → `You wrote 312 words in 9 minutes.` then `It's saved. You can always come back and type more.`; buttons `Keep typing`, `Back to start`.
   - reopened → `You added 45 words in 3 minutes.` and `357 words in total.`
   - `Keep typing` → `onKeepTyping` called; in `WritePage` the textarea is back, focused, cursor at end, and a second Done reports only words added since the first Done's baseline reset.
   - `Back to start` → `onBack` → router at `/`.
-- [ ] **Step 2: Run** `npm test -- DoneScreen` — Expected: FAIL.
-- [ ] **Step 3: Implement** centred, quiet, no animation beyond a short fade-in. Focus `Keep typing` on mount.
-- [ ] **Step 4: Run** — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: Done screen`.
+- [x] **Step 2: Run** `npm test -- DoneScreen` — Expected: FAIL.
+- [x] **Step 3: Implement** centred, quiet, no animation beyond a short fade-in. Focus `Keep typing` on mount.
+- [x] **Step 4: Run** — Expected: PASS.
+- [x] **Step 5: Commit** `feat: Done screen`.
 
 ### Task 10: History
 
@@ -378,7 +378,7 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 **Interfaces:**
 - Consumes: `listEntries`, `deleteEntry` (Task 4); `exportAll`, `importFromText`, `ImportError` (Task 5); `dayLabel`, `countWords` (Task 3).
 
-- [ ] **Step 1: Write failing tests** (with `vi.setSystemTime(new Date(2026, 10, 27, 15))`):
+- [x] **Step 1: Write failing tests** (with `vi.setSystemTime(new Date(2026, 10, 27, 15))`):
   - entries on 27, 26 and 24 Nov → headings `Today`, `Yesterday`, `Tue 24 Nov` in that order.
   - row shows first line, `N words`, and the prompt text only when `promptText` exists and `promptHidden` is false; row links to `/write/<id>`.
   - delete: `Delete` on a row → confirm (`window.confirm` mocked true) → row gone, entry tombstoned; mocked false → row stays.
@@ -386,10 +386,10 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
   - `Import` with a valid file → status `Imported 2 entries.` (count = added + updated); with a bad file → `This file isn't a type something backup.`
   - no entries → `Nothing here yet.` with link `Start writing` → `/`.
   - `app.flow.test.tsx`: `/` → `Give me something to type about` → type `three small words` → `Done` → `You wrote 3 words in under a minute.` → `Back to start` → `History` → one row `three small words`.
-- [ ] **Step 2: Run** `npm test -- History app.flow` — Expected: FAIL.
-- [ ] **Step 3: Implement** with `useLiveQuery(listEntries)`. Header has a `Back` link to `/`. Import uses a hidden `<input type="file" accept="application/json,.json">`.
-- [ ] **Step 4: Run** `npm test` (full suite) — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: history with delete, export and import`.
+- [x] **Step 2: Run** `npm test -- History app.flow` — Expected: FAIL.
+- [x] **Step 3: Implement** with `useLiveQuery(listEntries)`. Header has a `Back` link to `/`. Import uses a hidden `<input type="file" accept="application/json,.json">`.
+- [x] **Step 4: Run** `npm test` (full suite) — Expected: PASS.
+- [x] **Step 5: Commit** `feat: history with delete, export and import`.
 
 ### Task 11: Installable app (PWA)
 
@@ -397,8 +397,8 @@ test('round trip', async () => { /* save 2 entries, exportAll, clear db, importF
 - Create: `public/icon.svg`, `public/pwa-192x192.png`, `public/pwa-512x512.png`, `public/apple-touch-icon.png`
 - Modify: `vite.config.ts`, `index.html`
 
-- [ ] **Step 1: Add `vite-plugin-pwa`** with `registerType: 'autoUpdate'`, `workbox.globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}']`, `navigateFallback: '/index.html'`, manifest `{ name: 'type something', short_name: 'type something', start_url: '/', display: 'standalone', theme_color: '#F7F7F7', background_color: '#F7F7F7', icons: [192, 512 PNGs, 512 maskable] }`.
-- [ ] **Step 2: Placeholder icons**: `icon.svg` = `#191919` rounded square with `ts` in `#F7F7F7`; generate the PNGs with `npx @vite-pwa/assets-generator --preset minimal-2023 public/icon.svg`. Link `apple-touch-icon.png` in `index.html`.
-- [ ] **Step 3: Verify** `npm run build` → `dist/manifest.webmanifest` and `dist/sw.js` exist and `grep -c woff2 dist/sw.js` ≥ 1; `npm run preview`, load once, set devtools offline, reload → app still opens and Start works.
-- [ ] **Step 4: Run** `npm test` — Expected: PASS.
-- [ ] **Step 5: Commit** `feat: installable offline app`.
+- [x] **Step 1: Add `vite-plugin-pwa`** with `registerType: 'autoUpdate'`, `workbox.globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}']`, `navigateFallback: '/index.html'`, manifest `{ name: 'type something', short_name: 'type something', start_url: '/', display: 'standalone', theme_color: '#F7F7F7', background_color: '#F7F7F7', icons: [192, 512 PNGs, 512 maskable] }`.
+- [x] **Step 2: Placeholder icons**: `icon.svg` = `#191919` rounded square with `ts` in `#F7F7F7`; generate the PNGs with `npx @vite-pwa/assets-generator --preset minimal-2023 public/icon.svg`. Link `apple-touch-icon.png` in `index.html`.
+- [x] **Step 3: Verify** `npm run build` → `dist/manifest.webmanifest` and `dist/sw.js` exist and `grep -c woff2 dist/sw.js` ≥ 1; `npm run preview`, load once, set devtools offline, reload → app still opens and Start works.
+- [x] **Step 4: Run** `npm test` — Expected: PASS.
+- [x] **Step 5: Commit** `feat: installable offline app`.

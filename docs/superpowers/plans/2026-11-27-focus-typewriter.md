@@ -1,6 +1,6 @@
 # Focus Mode, Typewriter Scrolling and Type-to-Start Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Add focus mode (sentence / paragraph), typewriter scrolling and a writing-settings sheet to the canvas on phone and desktop, and let desktop users start typing directly on the start screen.
 
@@ -49,7 +49,7 @@
   - `setWritingPrefs(patch: Partial<WritingPrefs>): void` — persists, updates the in-memory copy, notifies subscribers. Setting `focus` to `'sentence' | 'paragraph'` also sets `focusUnit` to it.
   - `useWritingPrefs(): [WritingPrefs, (patch: Partial<WritingPrefs>) => void]` (hook via `useSyncExternalStore`; may live in `src/lib/useWritingPrefs.ts` if you prefer hooks out of `prefs.ts`)
 
-- [ ] **Step 1: Write failing tests** in `src/lib/prefs.test.ts`:
+- [x] **Step 1: Write failing tests** in `src/lib/prefs.test.ts`:
   - `writing prefs default to all off`: `getWritingPrefs()` → `{ focus: 'off', focusUnit: 'sentence', typewriter: false }`.
   - `writing prefs are remembered`: `setWritingPrefs({ focus: 'paragraph', typewriter: true })`, then read raw: `localStorage.getItem('ts.focus') === 'paragraph'`, `ts.focusUnit === 'paragraph'`, `ts.typewriter === 'true'`; `getWritingPrefs()` matches.
   - `turning focus off keeps the unit`: set `paragraph`, then `{ focus: 'off' }` → `focusUnit` still `'paragraph'`.
@@ -58,10 +58,10 @@
   - `subscribers hear changes`: `renderHook(useWritingPrefs)`, call its setter with `{ focus: 'sentence' }` inside `act`, `result.current[0].focus === 'sentence'`.
   - Reset the in-memory copy between tests (export a test-only `resetWritingPrefsForTests()` or re-read storage in `afterEach` after `localStorage.clear()`).
 
-- [ ] **Step 2:** `npx vitest run src/lib/prefs.test.ts` → new tests FAIL (not exported).
-- [ ] **Step 3: Implement** in `src/lib/prefs.ts`. Read storage lazily once into a module variable; the in-memory value wins after a failed write.
-- [ ] **Step 4:** `npx vitest run src/lib/prefs.test.ts` → PASS.
-- [ ] **Step 5: Commit** `feat: remember focus and typewriter settings`
+- [x] **Step 2:** `npx vitest run src/lib/prefs.test.ts` → new tests FAIL (not exported).
+- [x] **Step 3: Implement** in `src/lib/prefs.ts`. Read storage lazily once into a module variable; the in-memory value wins after a failed write.
+- [x] **Step 4:** `npx vitest run src/lib/prefs.test.ts` → PASS.
+- [x] **Step 5: Commit** `feat: remember focus and typewriter settings`
 
 ---
 
@@ -80,7 +80,7 @@ Rules (from the spec):
 - Fallback when `Intl.Segmenter` is undefined: split after `.`, `!`, `?` (optionally followed by `"`, `'`, `”`, `’`, `)`, `]`) plus following whitespace — regex `/[^.!?]*(?:[.!?]+["'”’)\]]*\s*|$)/g`, dropping empty trailing matches.
 - Selection (`selStart !== selEnd`): `start` from the span containing `selStart`, `end` from the span containing `selEnd`.
 
-- [ ] **Step 1: Write failing tests** (`describe.each` over "with Segmenter" and "without Segmenter" — the second does `vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined })`):
+- [x] **Step 1: Write failing tests** (`describe.each` over "with Segmenter" and "without Segmenter" — the second does `vi.stubGlobal('Intl', { ...Intl, Segmenter: undefined })`):
   - `focusSpan('One. Two. Three.', 7, 7, 'sentence')` → `{ start: 5, end: 10 }`
   - `focusSpan('One. Two. Three.', 16, 16, 'sentence')` → `{ start: 10, end: 16 }`
   - `focusSpan('One. ', 5, 5, 'sentence')` → `{ start: 5, end: 5 }`
@@ -91,10 +91,10 @@ Rules (from the spec):
   - `focusSpan('a. b.\n\nc.', 6, 6, 'paragraph')` → `{ start: 6, end: 6 }` (blank line)
   - `focusSpan('a. b.\nc. d.', 1, 8, 'sentence')` → `{ start: 0, end: 9 }`
   - `focusSpan('He said "Hi." Then left.', 16, 16, 'sentence')` → `{ start: 14, end: 24 }`
-- [ ] **Step 2:** `npx vitest run src/lib/focusSpan.test.ts` → FAIL.
-- [ ] **Step 3: Implement** `focusSpan`.
-- [ ] **Step 4:** run again → PASS (both describe blocks).
-- [ ] **Step 5: Commit** `feat: find the sentence or paragraph being written`
+- [x] **Step 2:** `npx vitest run src/lib/focusSpan.test.ts` → FAIL.
+- [x] **Step 3: Implement** `focusSpan`.
+- [x] **Step 4:** run again → PASS (both describe blocks).
+- [x] **Step 5: Commit** `feat: find the sentence or paragraph being written`
 
 ---
 
@@ -114,17 +114,17 @@ Rules (from the spec):
   - `WritingToggles()` — desktop bar buttons `Focus` and `Typewriter` with `aria-pressed`. `Focus` sets `focus` to `'off'` or to the current `focusUnit`.
 - Styling: read Figma node `10:1551` for spacing, row height (44px rows), group spacing (16px), hint size; restyle to app tokens.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `focus options reflect and change the setting`: render `<WritingSettings />`; `Off` radio is checked; click `Paragraph` → `getWritingPrefs().focus === 'paragraph'` and `Paragraph` `aria-checked="true"`.
   - `typewriter switch toggles`: click switch named `Typewriter scrolling` → `aria-checked="true"`, `getWritingPrefs().typewriter === true`.
   - `font choices are in the settings`: `Duo` button is present.
   - `the sheet closes on Escape, close and the scrim`: render `<SettingsSheet onClose={fn} />` three times / three cases, `fn` called once each.
   - `Focus toggle uses the last unit`: `setWritingPrefs({ focus: 'paragraph' })`, `setWritingPrefs({ focus: 'off' })`, render `<WritingToggles />`, click `Focus` → `getWritingPrefs().focus === 'paragraph'`, `Focus` `aria-pressed="true"`; click again → `'off'`.
   - `toggles and settings stay in sync`: render both `<WritingToggles />` and `<WritingSettings />`; click `Typewriter` toggle → the switch shows `aria-checked="true"`.
-- [ ] **Step 2:** `npx vitest run src/components/WritingSettings.test.tsx` → FAIL.
-- [ ] **Step 3: Implement** the four components and the `--color-dim` token.
-- [ ] **Step 4:** run again → PASS.
-- [ ] **Step 5: Commit** `feat: writing settings sheet and desktop toggles`
+- [x] **Step 2:** `npx vitest run src/components/WritingSettings.test.tsx` → FAIL.
+- [x] **Step 3: Implement** the four components and the `--color-dim` token.
+- [x] **Step 4:** run again → PASS.
+- [x] **Step 5: Commit** `feat: writing settings sheet and desktop toggles`
 
 ---
 
@@ -147,16 +147,16 @@ Behaviour:
 - Selection tracked from the textarea's `onSelect`, `onKeyUp`, `onInput`; `onCaretMove` fires after keyboard input/navigation only (not pointer selection) — Task 5 uses it.
 - Share all metric classes between the two layers through one constant so they cannot drift.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `with everything off there is no mirror`: render with defaults → `queryByTestId('mirror')` is null; textbox does not have class `text-transparent`.
   - `focus on: the current sentence is bright`: `prefs.focus = 'sentence'`, value `'One. Two. Three.'`, set selection to 7 and fire `select` → element with `[data-active]` has text `'Two. '`; textbox has class `text-transparent`.
   - `paragraph unit`: value `'a. b.\nc. d.'`, selection 8 → `[data-active]` text `'c. d.'`.
   - `mirror always matches the value`: type `'x\n'` with focus on → mirror `textContent` starts with `'x\n'` and the `[data-caret]` element exists after it.
   - `typewriter only: mirror is invisible`: `prefs.typewriter = true`, `focus: 'off'` → mirror has class `invisible`, textbox lacks `text-transparent`.
-- [ ] **Step 2:** `npx vitest run src/components/WritingSurface.test.tsx` → FAIL.
-- [ ] **Step 3: Implement** `WritingSurface`.
-- [ ] **Step 4:** run again → PASS.
-- [ ] **Step 5: Commit** `feat: dim everything but the current sentence or paragraph`
+- [x] **Step 2:** `npx vitest run src/components/WritingSurface.test.tsx` → FAIL.
+- [x] **Step 3: Implement** `WritingSurface`.
+- [x] **Step 4:** run again → PASS.
+- [x] **Step 5: Commit** `feat: dim everything but the current sentence or paragraph`
 
 ---
 
@@ -172,15 +172,15 @@ Behaviour:
   - `typewriterScrollY(m: { caretTop: number; caretHeight: number; scrollY: number; viewTop: number; viewHeight: number }): number` = `scrollY + caretTop + caretHeight / 2 - (viewTop + TYPEWRITER_LINE * viewHeight)`, clamped at ≥ 0.
   - `scrollCaretToLine(caret: HTMLElement): void` — reads `caret.getBoundingClientRect()`, `window.scrollY`, `visualViewport?.offsetTop ?? 0`, `visualViewport?.height ?? innerHeight`; calls `window.scrollTo({ top, behavior })` with `behavior: 'instant'` when `(prefers-reduced-motion: reduce)` matches, else `'smooth'`.
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - `typewriterScrollY({ caretTop: 600, caretHeight: 30, scrollY: 100, viewTop: 0, viewHeight: 800 })` → `355`
   - with `viewTop: 50, viewHeight: 400` (keyboard up) and the rest same → `100 + 615 - 230` = `485`
   - `caretTop: 10, scrollY: 0` → `0` (clamped)
   - `scrollCaretToLine` calls `window.scrollTo` with `{ top: 355, behavior: 'smooth' }` given a stubbed rect `{ top: 600, height: 30 }`, `scrollY` 100, `innerHeight` 800, no `visualViewport`.
-- [ ] **Step 2:** `npx vitest run src/lib/typewriter.test.ts` → FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** run again → PASS.
-- [ ] **Step 5: Commit** `feat: typewriter scroll position`
+- [x] **Step 2:** `npx vitest run src/lib/typewriter.test.ts` → FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** run again → PASS.
+- [x] **Step 5: Commit** `feat: typewriter scroll position`
 
 ---
 
@@ -201,16 +201,16 @@ Changes:
 - Closing sheet/panel refocuses the textarea, keeping the selection it had (store `selectionStart/End` before opening, restore after).
 - Opening the sheet must not trigger the "focus at end" layout effect (it depends only on `done` and `wide` — keep it that way).
 
-- [ ] **Step 1: Update/add tests** in `src/pages/WritePage.test.tsx` (add `afterEach(() => localStorage.clear())`):
+- [x] **Step 1: Update/add tests** in `src/pages/WritePage.test.tsx` (add `afterEach(() => localStorage.clear())`):
   - Update `the canvas shows prompt controls and the font switch` → phone shows `hide` and a button named `Writing settings`; clicking it shows dialog `Writing settings` containing `Duo`.
   - Update the desktop bar test's list to `['Duo', 'Focus', 'Typewriter', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']`.
   - `changing settings mid-entry keeps the text and the cursor`: type `'One. Two.'`, set selection to 3, open settings, click `Sentence`, press Escape → textbox value `'One. Two.'`, has focus, `selectionStart === 3`, and `[data-active]` text is `'One. '`.
   - `typewriter scrolls the caret line on typing`: `setWritingPrefs({ typewriter: true })`, `vi.spyOn(window, 'scrollTo')`, type `'a'` → `scrollTo` called.
   - `typewriter does not scroll on a mouse click into the text`: same setup, `userEvent.pointer` click on the textbox → `scrollTo` not called.
-- [ ] **Step 2:** `npx vitest run src/pages/WritePage.test.tsx` → new/updated tests FAIL.
-- [ ] **Step 3: Implement** the changes above.
-- [ ] **Step 4:** `npm test` → all PASS.
-- [ ] **Step 5: Commit** `feat: focus and typewriter on the writing canvas`
+- [x] **Step 2:** `npx vitest run src/pages/WritePage.test.tsx` → new/updated tests FAIL.
+- [x] **Step 3: Implement** the changes above.
+- [x] **Step 4:** `npm test` → all PASS.
+- [x] **Step 5: Commit** `feat: focus and typewriter on the writing canvas`
 
 ---
 
@@ -230,15 +230,15 @@ Changes:
 - Phone: unchanged buttons.
 - `WritePage`: when creating a new draft and `location.state?.text` is a non-empty string, the draft starts with that text; the `Editor` treats it as unsaved (schedule the normal debounced save on mount via `update({ text })`) and puts the cursor at the end (existing effect).
 
-- [ ] **Step 1: Write failing tests:**
+- [x] **Step 1: Write failing tests:**
   - StartPage (`pretendDesktop()` helper as in `WritePage.test.tsx:146`): `on a desktop, the first line is a focused text box` → textbox named `Just start typing something` has focus; no button named `Just type something`.
   - `typing there starts a free entry with that text`: `userEvent.type(box, 'H')` → location matches `/^\/write\/[0-9a-f-]{36}$/`, search `?mode=free`; then `await screen.findByRole('textbox', { name: 'Write' })` has value `'H'`, focus, `selectionStart === 1`; `waitFor` entry text in db is `'H'` (timeout 1500).
   - `pasting there carries the whole paste`: `userEvent.paste('Hello there')` into the box → canvas value `'Hello there'`.
   - Phone: existing tests still find button `Just type something` and heading `type something`.
-- [ ] **Step 2:** `npx vitest run src/pages/StartPage.test.tsx src/pages/WritePage.test.tsx` → FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** `npm test` → all PASS.
-- [ ] **Step 5: Commit** `feat: start typing straight away on the desktop start screen`
+- [x] **Step 2:** `npx vitest run src/pages/StartPage.test.tsx src/pages/WritePage.test.tsx` → FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** `npm test` → all PASS.
+- [x] **Step 5: Commit** `feat: start typing straight away on the desktop start screen`
 
 ---
 
@@ -246,13 +246,13 @@ Changes:
 
 **Files:** none unless fixes are needed (each fix gets a test where jsdom can express it, and its own commit).
 
-- [ ] **Step 1:** `npm run lint && npm run build` → no errors.
-- [ ] **Step 2:** Run the app (`run` skill / `npm run dev`) and, in desktop Chrome at ≥ 40rem and at phone width:
+- [x] **Step 1:** `npm run lint && npm run build` → no errors.
+- [x] **Step 2:** Run the app (`run` skill / `npm run dev`) and, in desktop Chrome at ≥ 40rem and at phone width:
   - Focus Sentence and Paragraph: bright span follows typing, arrow keys and clicks; the visible text never doubles or shifts (mirror aligned) with each of Mono, Duo, Quattro, including long words and a trailing newline.
   - Typewriter: caret line stays near 45% while typing and arrowing; first line can reach that height; scrolling with the wheel and selecting with the mouse are not fought.
   - Both together; both off looks exactly as before.
   - Desktop start: typing, accented characters (dead keys), and paste all carry over.
-- [ ] **Step 3:** Report what was checked. Desktop Safari, iOS Safari and Android Chrome with Gboard need the owner's devices — list them as still to check, per the spec's release bar.
+- [x] **Step 3:** Report what was checked. Desktop Safari, iOS Safari and Android Chrome with Gboard need the owner's devices — list them as still to check, per the spec's release bar.
 
 ---
 
@@ -264,10 +264,10 @@ Spec: see "Amendment — 27 Nov 2026" at the end of the spec. Exact copy: Focus 
 
 **Files:** Modify `src/lib/focusSpan.ts`, `src/lib/focusSpan.test.ts`
 
-- [ ] **Step 1: Change the expectation** (both Segmenter blocks): `focusSpan('One. ', 5, 5, 'sentence')` → `{ start: 0, end: 5 }`. Add: `focusSpan('One. Two', 8, 8, 'sentence')` → `{ start: 5, end: 8 }`; `focusSpan('One.', 4, 4, 'sentence')` → `{ start: 0, end: 4 }`; `focusSpan('One. \n', 6, 6, 'sentence')` → `{ start: 6, end: 6 }` (new empty paragraph: nothing bright). All other existing cases unchanged.
-- [ ] **Step 2:** `npx vitest run src/lib/focusSpan.test.ts` → the changed case FAILS.
-- [ ] **Step 3:** In the "position at paragraph end and last segment ends in whitespace" branch, return the last segment instead of the empty range.
-- [ ] **Step 4:** run again → PASS. **Step 5: Commit** `fix: keep a finished sentence bright until the next one starts`
+- [x] **Step 1: Change the expectation** (both Segmenter blocks): `focusSpan('One. ', 5, 5, 'sentence')` → `{ start: 0, end: 5 }`. Add: `focusSpan('One. Two', 8, 8, 'sentence')` → `{ start: 5, end: 8 }`; `focusSpan('One.', 4, 4, 'sentence')` → `{ start: 0, end: 4 }`; `focusSpan('One. \n', 6, 6, 'sentence')` → `{ start: 6, end: 6 }` (new empty paragraph: nothing bright). All other existing cases unchanged.
+- [x] **Step 2:** `npx vitest run src/lib/focusSpan.test.ts` → the changed case FAILS.
+- [x] **Step 3:** In the "position at paragraph end and last segment ends in whitespace" branch, return the last segment instead of the empty range.
+- [x] **Step 4:** run again → PASS. **Step 5: Commit** `fix: keep a finished sentence bright until the next one starts`
 
 ### Task 10: One Focus choice, centred by default
 
@@ -285,12 +285,12 @@ Behaviour:
 - Sheet: Font group, then Focus radio group (`Off`, `Typewriter`, `Sentence`, `Paragraph`) with the new hint; the `Typewriter scrolling` switch is removed.
 - Desktop bar: `Focus` toggle (pressed when not off; click → `'off'` or `lastFocus`), `Aa`; the `Typewriter` toggle removed.
 
-- [ ] **Step 1: Update tests first:**
+- [x] **Step 1: Update tests first:**
   - prefs: defaults are `{ focus: 'typewriter', lastFocus: 'typewriter' }`; `setWritingPrefs({ focus: 'paragraph' })` stores `ts.focus=paragraph`, `ts.lastFocus=paragraph`; `{ focus: 'off' }` keeps `lastFocus`; unknown stored values fall back; blocked storage still toggles; `isCentred`/`dimUnit` for all four values.
   - WritingSettings: `Typewriter` radio checked by default; clicking `Paragraph` sets it; no switch named `Typewriter scrolling`; Focus toggle off → on restores `lastFocus` (e.g. `paragraph`).
   - WritingSurface: `focus: 'off'` → no mirror (plain textarea); `'typewriter'` → mirror present with class `invisible`, textbox not `text-transparent`; `'sentence'`/`'paragraph'` → dimming as before.
   - WritePage: tests that relied on the old default (plain textarea, no centring) set `setWritingPrefs({ focus: 'off' })` first where they need it; desktop bar list becomes `['Duo', 'Focus', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']`; `typewriter scrolls the caret line on typing` runs with the default prefs; a new test: default canvas is centred (column has the `45dvh` top padding class).
-- [ ] **Step 2:** `npm test` → updated tests FAIL.
-- [ ] **Step 3: Implement.**
-- [ ] **Step 4:** `npm test`, `npx tsc -b`, `npm run lint` → pass (only the pre-existing BrowsePrompts warning).
-- [ ] **Step 5: Commit** `feat: one Focus choice, centred by default`
+- [x] **Step 2:** `npm test` → updated tests FAIL.
+- [x] **Step 3: Implement.**
+- [x] **Step 4:** `npm test`, `npx tsc -b`, `npm run lint` → pass (only the pre-existing BrowsePrompts warning).
+- [x] **Step 5: Commit** `feat: one Focus choice, centred by default`
