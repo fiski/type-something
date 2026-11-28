@@ -126,3 +126,13 @@ test('a composition is carried whole, not started on its first fragment', async 
   fireEvent.compositionEnd(box)
   expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('かな')
 })
+
+test('a blinking bar marks the focused box as ready, and goes when it loses focus', async () => {
+  pretendDesktop()
+  const { container } = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />)
+  const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
+  expect(box).toHaveFocus()
+  expect(container.querySelector('.animate-caret-blink')).toBeInTheDocument()
+  box.blur()
+  await waitFor(() => expect(container.querySelector('.animate-caret-blink')).not.toBeInTheDocument())
+})
