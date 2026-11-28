@@ -159,7 +159,7 @@ test('on a desktop, the controls sit in one bar and the column holds only the pr
   renderAt(`/write/${ID}?mode=prompted`)
   await screen.findByRole('textbox', { name: 'Write' })
   const controls = screen.getByTestId('controls')
-  for (const name of ['Duo', 'Focus', 'Writing settings', 'hide', 'something else', 'similar', 'browse', 'Done']) {
+  for (const name of ['Duo', 'Focus', 'Writing settings', 'Prompt', 'Done']) {
     expect(within(controls).getByRole('button', { name })).toBeInTheDocument()
   }
   const prompt = screen.getByText(promptOfTheDay(new Date()).text)
@@ -180,15 +180,16 @@ test('on a desktop, controls stay hidden while typing until the mouse moves', as
   expect(controls).toHaveAttribute('data-faded', 'false')
 })
 
-test('the canvas shows prompt controls and the settings sheet', async () => {
+test('the canvas shows the Prompt menu and the settings sheet', async () => {
   renderAt(`/write/${ID}?mode=prompted`)
   await screen.findByRole('textbox', { name: 'Write' })
-  expect(screen.getByRole('button', { name: 'hide' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Prompt' })).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Writing settings' }))
   const sheet = screen.getByRole('dialog', { name: 'Writing settings' })
   expect(within(sheet).getByRole('button', { name: 'Duo' })).toBeInTheDocument()
   await userEvent.keyboard('{Escape}')
-  await userEvent.click(screen.getByRole('button', { name: 'hide' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Prompt' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Hide prompt' }))
   expect(screen.queryByText(promptOfTheDay(new Date()).text)).not.toBeInTheDocument()
 })
 
@@ -416,4 +417,18 @@ test('persistent storage is requested on Done, not while typing', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Done' }))
   await screen.findByText('You wrote 1 word in under a minute.')
   expect(persist).toHaveBeenCalled()
+})
+
+test('on a desktop, the bar does not fade out from under an open Prompt menu', async () => {
+  pretendDesktop()
+  renderAt(`/write/${ID}?mode=prompted`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  const controls = screen.getByTestId('controls')
+  await userEvent.click(within(controls).getByRole('button', { name: 'Prompt' }))
+  // Something else keeps the menu open and hands the keys back to the text.
+  await userEvent.click(screen.getByRole('button', { name: 'Something else' }))
+  expect(box).toHaveFocus()
+  await userEvent.keyboard('a')
+  expect(screen.getByRole('dialog', { name: 'Prompt options' })).toBeInTheDocument()
+  expect(controls).toHaveAttribute('data-faded', 'false')
 })
