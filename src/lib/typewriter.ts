@@ -27,6 +27,8 @@ export function scrollCaretToLine(caret: HTMLElement, { instant = false }: { ins
     viewTop: vv?.offsetTop ?? 0,
     viewHeight: vv?.height ?? window.innerHeight,
   })
+  // Already there: a scroll by less than a pixel shows only as a nudge on a phone, so leave the page be.
+  if (Math.abs(top - window.scrollY) < 1) return
   const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   window.scrollTo({ top, behavior: instant || reduce ? 'instant' : 'smooth' })
 }

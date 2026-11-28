@@ -19,6 +19,8 @@ export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
 /** How long the visible area must hold still before a keyboard counts as opened or closed. */
 export const KEYBOARD_SETTLE_MS = 150
+/** A smaller change in the visible area is a keyboard's suggestion bar, not the keyboard. */
+export const KEYBOARD_MIN_CHANGE = 80
 const SAVE_FAILED = "Couldn't save. Copy your text somewhere safe."
 
 type Loaded = { id: string } & (
@@ -244,7 +246,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     let timer: ReturnType<typeof setTimeout> | undefined
     const onResize = () => {
       clearTimeout(timer)
-      timer = setTimeout(() => setKeyboardHeight(Math.max(0, Math.round(window.innerHeight - vv.height))), KEYBOARD_SETTLE_MS)
+      timer = setTimeout(() => {
+        const height = Math.max(0, Math.round(window.innerHeight - vv.height))
+        // A suggestion bar showing or hiding over the keys is not the keyboard opening or closing: no re-centring.
+        // The room below the text already has more than enough to spare for it.
+        setKeyboardHeight((prev) => (height !== 0 && Math.abs(height - prev) < KEYBOARD_MIN_CHANGE ? prev : height))
+      }, KEYBOARD_SETTLE_MS)
     }
     vv.addEventListener('resize', onResize)
     return () => {
