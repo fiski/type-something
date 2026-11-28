@@ -1,14 +1,5 @@
 import { useEffect } from 'react'
-import { CATEGORIES, PROMPTS, type Category, type Prompt } from '../prompts/prompts'
-
-export const CATEGORY_LABELS: Record<Category, string> = {
-  question: 'Questions',
-  memory: 'Memories',
-  observation: 'Observations',
-  imagine: 'Imagine',
-  gratitude: 'Gratitude',
-  opinion: 'Opinions',
-}
+import { CATEGORIES, CATEGORY_LABELS, PROMPTS, type Prompt } from '../prompts/prompts'
 
 export function BrowsePrompts({ onPick, onClose }: { onPick: (p: Prompt) => void; onClose: () => void }) {
   useEffect(() => {
