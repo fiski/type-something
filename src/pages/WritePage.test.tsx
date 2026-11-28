@@ -4,7 +4,10 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { db } from '../db/db'
 import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
 import { resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
-import { promptOfTheDay } from '../prompts/prompts'
+import { PROMPTS } from '../prompts/prompts'
+
+/** Matches whichever prompt the entry was given, since a prompted entry starts with a random one. */
+const anyPrompt = (text: string) => PROMPTS.some((p) => p.text === text)
 import { routes } from '../routes'
 import { FADE_RETURN_MS, KEYBOARD_SETTLE_MS } from './WritePage'
 
@@ -69,7 +72,7 @@ test('reloading a never-saved draft shows an empty canvas in the URL mode', asyn
   first.unmount()
   renderAt(`/write/${ID}?mode=prompted`)
   expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('')
-  expect(screen.getByText(promptOfTheDay(new Date()).text)).toBeInTheDocument()
+  expect(screen.getByText(anyPrompt)).toBeInTheDocument()
   expect(await db.entries.count()).toBe(0)
 })
 
@@ -167,7 +170,7 @@ test('on a desktop, the controls sit in one bar and the column holds only the pr
   for (const name of ['Duo', 'Focus', 'Writing settings', 'Nudge me', 'Done']) {
     expect(within(controls).getByRole('button', { name })).toBeInTheDocument()
   }
-  const prompt = screen.getByText(promptOfTheDay(new Date()).text)
+  const prompt = screen.getByText(anyPrompt)
   expect(controls).not.toContainElement(prompt)
   expect(within(controls).queryByRole('button', { name: 'Typewriter' })).toBeNull()
 })
@@ -195,7 +198,7 @@ test('the canvas shows the Nudge me menu and the settings sheet', async () => {
   await userEvent.keyboard('{Escape}')
   await userEvent.click(screen.getByRole('button', { name: 'Nudge me' }))
   await userEvent.click(screen.getByRole('button', { name: 'Hide prompt' }))
-  expect(screen.queryByText(promptOfTheDay(new Date()).text)).not.toBeInTheDocument()
+  expect(screen.queryByText(anyPrompt)).not.toBeInTheDocument()
 })
 
 test('changing settings mid-entry keeps the text and the cursor', async () => {

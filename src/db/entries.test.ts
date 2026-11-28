@@ -1,4 +1,4 @@
-import { promptOfTheDay } from '../prompts/prompts'
+import { PROMPTS } from '../prompts/prompts'
 import {
   deleteEntry,
   discardIfEmpty,
@@ -10,14 +10,15 @@ import {
   saveEntry,
 } from './entries'
 
-test('newDraft: prompted gets the day prompt, free gets none and starts hidden', () => {
+test('newDraft: prompted gets a random prompt, free gets none and starts hidden', () => {
   const now = new Date(2026, 10, 27, 10).getTime()
-  const p = newDraft('prompted', now, 'id-1')
-  const day = promptOfTheDay(new Date(now))
+  const p = newDraft('prompted', now, 'id-1', () => 0.999)
+  const last = PROMPTS[PROMPTS.length - 1]
   expect(p).toEqual({
     id: 'id-1', createdAt: now, updatedAt: now, text: '', mode: 'prompted',
-    promptId: day.id, promptText: day.text, promptHidden: false, activeMs: 0,
+    promptId: last.id, promptText: last.text, promptHidden: false, activeMs: 0,
   })
+  expect(newDraft('prompted', now, 'id-2', () => 0).promptId).toBe(PROMPTS[0].id)
   const f = newDraft('free', now)
   expect(f.id).toMatch(/^[0-9a-f-]{36}$/)
   expect(f).toMatchObject({ mode: 'free', promptHidden: true, text: '' })

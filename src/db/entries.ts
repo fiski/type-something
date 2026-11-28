@@ -1,10 +1,16 @@
-import { promptOfTheDay } from '../prompts/prompts'
+import { newPrompt } from '../prompts/prompts'
 import { db, type Entry, type EntryMode } from './db'
 
-export function newDraft(mode: EntryMode, now: number = Date.now(), id: string = crypto.randomUUID()): Entry {
+/** A new, empty entry. A prompted one starts with a random prompt, so each "Give me something" is a fresh one. */
+export function newDraft(
+  mode: EntryMode,
+  now: number = Date.now(),
+  id: string = crypto.randomUUID(),
+  rng: () => number = Math.random,
+): Entry {
   const base = { id, createdAt: now, updatedAt: now, text: '', mode, activeMs: 0 }
   if (mode === 'free') return { ...base, promptHidden: true }
-  const prompt = promptOfTheDay(new Date(now))
+  const prompt = newPrompt(undefined, rng)
   return { ...base, promptId: prompt.id, promptText: prompt.text, promptHidden: false }
 }
 
