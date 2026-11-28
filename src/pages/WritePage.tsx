@@ -13,6 +13,7 @@ import { isCentred, useFont, useWritingPrefs } from '../lib/prefs'
 import { scrollCaretToLine } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
+import { HoverUnderline } from '../components/HoverUnderline'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
@@ -102,6 +103,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const font = useFont()
   const centred = isCentred(prefs)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [promptMenuOpen, setPromptMenuOpen] = useState(false)
 
   const entryRef = useRef(initial)
   const dirty = useRef(false)
@@ -308,8 +310,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   if (done) return <DoneScreen stats={done} onKeepTyping={keepTyping} onBack={() => navigate('/')} />
 
-  // Never fade the controls out from under open settings.
-  const hidden = faded && !settingsOpen
+  // Never fade the controls out from under open settings or the open prompt menu.
+  const hidden = faded && !settingsOpen && !promptMenuOpen
   const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
   // Focus (any kind) centres the typing line: room above and below, so the first and last lines can reach it.
   // Prompt and text move together.
@@ -317,6 +319,11 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)
     textarea.current?.focus()
+  }
+  // Closing the prompt menu gives the keys back to the text, as a bar toggle does.
+  const onPromptMenu = (open: boolean) => {
+    setPromptMenuOpen(open)
+    if (!open) refocusText()
   }
   const saveFailedLine = saveFailed && (
     <p role="alert" className="pb-3 text-sm">
@@ -347,8 +354,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     />
   )
   const doneButton = (
-    <button type="button" onClick={() => void finish()} className="text-muted hover:text-fg">
-      Done
+    <button type="button" onClick={() => void finish()} className="group/underline text-muted hover:text-fg">
+      <HoverUnderline>Done</HoverUnderline>
     </button>
   )
 
@@ -361,9 +368,9 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       // so a click here toggles the panel shut instead of closing and reopening it.
       onMouseDown={(e) => e.stopPropagation()}
       onClick={() => (settingsOpen ? closeSettings() : openSettings())}
-      className="hover:text-fg"
+      className="group/underline hover:text-fg"
     >
-      Aa
+      <HoverUnderline>Aa</HoverUnderline>
     </button>
   )
 
@@ -386,7 +393,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
             </span>
           </div>
           <div className="flex items-baseline gap-8">
-            <PromptControls entry={entry} onChange={onPromptChange} />
+            <PromptControls entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
             <span className="text-sm">{doneButton}</span>
           </div>
         </header>
@@ -402,7 +409,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   return (
     <div className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}>
       <header data-testid="controls" data-faded={hidden} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
-        <PromptBar entry={entry} onChange={onPromptChange} />
+        <PromptBar entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
       </header>
       {saveFailedLine}
       {writingArea}

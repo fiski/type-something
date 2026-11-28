@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { setWritingPrefs, useWritingPrefs, type FocusSetting } from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
+import { HoverUnderline } from './HoverUnderline'
 
 const FOCUS_OPTIONS: { value: FocusSetting; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -39,9 +40,9 @@ export function WritingSettings() {
                 role="radio"
                 aria-checked={checked}
                 onClick={() => setWritingPrefs({ focus: value })}
-                className="flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
+                className="group/underline flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
               >
-                <span>{label}</span>
+                <HoverUnderline>{label}</HoverUnderline>
                 <span aria-hidden="true" className={`transition-opacity duration-150 ${checked ? 'opacity-100' : 'opacity-0'}`}>
                   ✓
                 </span>
@@ -79,8 +80,8 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       >
         <div className="mb-4 flex items-baseline justify-between">
           <p className="text-muted">Writing settings</p>
-          <button type="button" onClick={onClose} className="text-muted hover:text-fg">
-            close
+          <button type="button" onClick={onClose} className="group/underline text-muted hover:text-fg">
+            <HoverUnderline>close</HoverUnderline>
           </button>
         </div>
         <WritingSettings />
@@ -130,9 +131,9 @@ export function WritingToggles({ onToggle }: { onToggle?: () => void }) {
           setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })
           onToggle?.()
         }}
-        className={focusOn ? 'text-fg' : 'text-muted hover:text-fg'}
+        className={`group/underline ${focusOn ? 'text-fg' : 'text-muted hover:text-fg'}`}
       >
-        Focus
+        <HoverUnderline>Focus</HoverUnderline>
       </button>
     </div>
   )

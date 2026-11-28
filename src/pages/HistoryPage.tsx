@@ -6,6 +6,7 @@ import type { Entry } from '../db/db'
 import { deleteEntry, listEntries } from '../db/entries'
 import { dayLabel } from '../lib/dates'
 import { countWords, firstLine } from '../lib/words'
+import { HoverUnderline } from '../components/HoverUnderline'
 
 function groupByDay(entries: Entry[], now: number): [string, Entry[]][] {
   const groups = new Map<string, Entry[]>()
@@ -55,8 +56,8 @@ export function HistoryPage() {
   return (
     <main className="mx-auto min-h-dvh max-w-[66ch] px-6 py-10">
       <header className="text-muted mb-12 flex items-baseline justify-between">
-        <Link to="/" className="hover:text-fg">
-          Back
+        <Link to="/" className="group/underline hover:text-fg">
+          <HoverUnderline>Back</HoverUnderline>
         </Link>
         <h1 className="text-fg">History</h1>
         <span className="w-10" aria-hidden />
@@ -79,8 +80,8 @@ export function HistoryPage() {
               {group.map((entry) => (
                 <li key={entry.id} className="group flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <Link to={`/write/${entry.id}`} className="block truncate hover:opacity-60">
-                      {firstLine(entry.text) || '…'}
+                    <Link to={`/write/${entry.id}`} className="group/underline block truncate hover:opacity-60">
+                      <HoverUnderline>{firstLine(entry.text) || '…'}</HoverUnderline>
                     </Link>
                     <p className="text-muted mt-1 text-sm">
                       <span>{plural(countWords(entry.text), 'word')}</span>
@@ -95,9 +96,9 @@ export function HistoryPage() {
                   <button
                     type="button"
                     onClick={() => void onDelete(entry)}
-                    className="text-muted hover:text-fg shrink-0 text-sm opacity-60 group-hover:opacity-100"
+                    className="group/underline text-muted hover:text-fg shrink-0 text-sm opacity-60 group-hover:opacity-100"
                   >
-                    Delete
+                    <HoverUnderline>Delete</HoverUnderline>
                   </button>
                 </li>
               ))}
@@ -106,11 +107,11 @@ export function HistoryPage() {
         ))}
 
       <footer className="text-muted mt-16 flex flex-wrap items-baseline gap-6 text-sm">
-        <button type="button" onClick={() => void download()} className="hover:text-fg">
-          Export all
+        <button type="button" onClick={() => void download()} className="group/underline hover:text-fg">
+          <HoverUnderline>Export all</HoverUnderline>
         </button>
-        <button type="button" onClick={() => fileInput.current?.click()} className="hover:text-fg">
-          Import
+        <button type="button" onClick={() => fileInput.current?.click()} className="group/underline hover:text-fg">
+          <HoverUnderline>Import</HoverUnderline>
         </button>
         <input
           ref={fileInput}

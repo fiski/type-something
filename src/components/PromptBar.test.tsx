@@ -13,68 +13,88 @@ function setup(entry: Entry) {
 
 const prompted = () => newDraft('prompted')
 
-test('a visible prompt shows its text and the four controls', () => {
+/** Opens the Prompt menu and returns it. */
+async function openMenu() {
+  await userEvent.click(screen.getByRole('button', { name: 'Prompt' }))
+  return screen.getByRole('dialog', { name: 'Prompt options' })
+}
+const items = (menu: HTMLElement) => within(menu).getAllByRole('button').map((b) => b.textContent)
+
+test('a visible prompt shows its text and one Prompt button, with every action in its menu', async () => {
   const entry = prompted()
   setup(entry)
   expect(screen.getByText(entry.promptText!)).toBeInTheDocument()
-  for (const name of ['hide', 'something else', 'similar', 'browse']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Prompt'])
+  expect(items(await openMenu())).toEqual(['Hide prompt', 'Something else', 'Similar', 'Browse all…'])
 })
 
-test('hide hides the prompt', async () => {
+test('Hide prompt hides it and closes the menu', async () => {
   const onChange = setup(prompted())
-  await userEvent.click(screen.getByRole('button', { name: 'hide' }))
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Hide prompt' }))
   expect(onChange).toHaveBeenCalledWith({ promptHidden: true })
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
-test('a hidden prompt shows only "show"', () => {
-  const entry = { ...prompted(), promptHidden: true }
-  setup(entry)
-  expect(screen.queryByText(entry.promptText!)).not.toBeInTheDocument()
-  expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['show'])
-})
-
-test('show on a hidden prompt reveals the same prompt', async () => {
+test('a hidden prompt offers Show prompt, which reveals the same prompt', async () => {
   const entry = { ...prompted(), promptHidden: true }
   const onChange = setup(entry)
-  await userEvent.click(screen.getByRole('button', { name: 'show' }))
+  expect(screen.queryByText(entry.promptText!)).not.toBeInTheDocument()
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Show prompt' }))
   expect(onChange).toHaveBeenCalledWith({ promptHidden: false })
 })
 
-test('show on a free entry without a prompt brings in the prompt of the day', async () => {
+test('a free entry offers the prompt of the day, and no Similar', async () => {
   const onChange = setup(newDraft('free'))
-  await userEvent.click(screen.getByRole('button', { name: 'show' }))
+  const menu = await openMenu()
+  expect(items(menu)).toEqual(['Prompt of the day', 'Something else', 'Browse all…'])
+  await userEvent.click(within(menu).getByRole('button', { name: 'Prompt of the day' }))
   const day = promptOfTheDay(new Date())
   expect(onChange).toHaveBeenCalledWith({ promptId: day.id, promptText: day.text, promptHidden: false })
 })
 
-test('new picks a different prompt', async () => {
-  const entry = prompted()
+test('Something else picks a different prompt, shows it, and keeps the menu open for another go', async () => {
+  const entry = { ...prompted(), promptHidden: true }
   const onChange = setup(entry)
-  await userEvent.click(screen.getByRole('button', { name: 'something else' }))
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Something else' }))
   const patch = onChange.mock.calls[0][0]
   expect(patch.promptId).not.toBe(entry.promptId)
   expect(getPrompt(patch.promptId)?.text).toBe(patch.promptText)
+  expect(patch.promptHidden).toBe(false)
+  expect(screen.getByRole('dialog', { name: 'Prompt options' })).toBeInTheDocument()
 })
 
-test('similar picks a different prompt from the same category', async () => {
+test('Similar picks a different prompt from the same category', async () => {
   const entry = prompted()
   const onChange = setup(entry)
-  await userEvent.click(screen.getByRole('button', { name: 'similar' }))
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Similar' }))
   const patch = onChange.mock.calls[0][0]
   expect(patch.promptId).not.toBe(entry.promptId)
   expect(getPrompt(patch.promptId)?.category).toBe(getPrompt(entry.promptId!)?.category)
 })
 
-test('an entry whose prompt was removed shows its snapshot and similar still works', async () => {
+test('an entry whose prompt was removed shows its snapshot and Similar still works', async () => {
   const onChange = setup({ ...prompted(), promptId: 'no-longer-exists', promptText: 'Old prompt' })
   expect(screen.getByText('Old prompt')).toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'similar' }))
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Similar' }))
   expect(getPrompt(onChange.mock.calls[0][0].promptId)).toBeDefined()
+})
+
+test('the menu closes on Escape, on a click outside, and on the Prompt button again', async () => {
+  setup(prompted())
+  await openMenu()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await openMenu()
+  await userEvent.click(document.body)
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  await openMenu()
+  await userEvent.click(screen.getByRole('button', { name: 'Prompt' }))
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 })
 
 test('browse lists every prompt by category; picking one sets it and closes', async () => {
   const onChange = setup(prompted())
-  await userEvent.click(screen.getByRole('button', { name: 'browse' }))
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Browse all…' }))
   const dialog = screen.getByRole('dialog', { name: 'All prompts' })
   for (const c of CATEGORIES) expect(within(dialog).getByRole('heading', { name: CATEGORY_LABELS[c] })).toBeInTheDocument()
   expect(within(dialog).getAllByRole('button', { name: (n) => PROMPTS.some((p) => p.text === n) })).toHaveLength(PROMPTS.length)
@@ -86,7 +106,7 @@ test('browse lists every prompt by category; picking one sets it and closes', as
 
 test('Escape closes the browser without changing anything', async () => {
   const onChange = setup(prompted())
-  await userEvent.click(screen.getByRole('button', { name: 'browse' }))
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Browse all…' }))
   await userEvent.keyboard('{Escape}')
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(onChange).not.toHaveBeenCalled()

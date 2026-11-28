@@ -1,3 +1,4 @@
+import { HoverUnderline } from './HoverUnderline'
 import { applyFont, setFont, useFont, type FontChoice } from '../lib/prefs'
 
 const OPTIONS: { value: FontChoice; label: string }[] = [
@@ -22,9 +23,9 @@ export function FontSwitch() {
           type="button"
           aria-pressed={font === value}
           onClick={() => choose(value)}
-          className={font === value ? 'text-fg' : 'hover:text-fg'}
+          className={`group/underline ${font === value ? 'text-fg' : 'hover:text-fg'}`}
         >
-          {label}
+          <HoverUnderline>{label}</HoverUnderline>
         </button>
       ))}
     </div>

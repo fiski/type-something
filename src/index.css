@@ -11,6 +11,7 @@
   --animate-drop-in: drop-in 180ms var(--ease-out-quiet) both;
   --animate-rise-in: rise-in 260ms var(--ease-out-quiet) both;
   --animate-sheet-in: sheet-in 320ms var(--ease-out-quiet) both;
+  --animate-caret-blink: caret-blink 1.06s step-end infinite;
 
   @keyframes fade-in {
     from {
@@ -29,6 +30,12 @@
     from {
       opacity: 0;
       transform: translateY(6px);
+    }
+  }
+  /* A text caret's on-off blink. */
+  @keyframes caret-blink {
+    50% {
+      opacity: 0;
     }
   }
   @keyframes sheet-in {
