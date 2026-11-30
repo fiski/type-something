@@ -58,6 +58,15 @@ export async function deleteEntry(id: string, now: number = Date.now()): Promise
   await db.entries.update(id, { deletedAt: now, updatedAt: now })
 }
 
+/** Tombstones every visible entry. Returns how many were deleted. */
+export async function deleteAllEntries(now: number = Date.now()): Promise<number> {
+  return db.transaction('rw', db.entries, async () => {
+    const ids = (await db.entries.toArray()).filter(isVisible).map((e) => e.id)
+    await db.entries.bulkUpdate(ids.map((id) => ({ key: id, changes: { deletedAt: now, updatedAt: now } })))
+    return ids.length
+  })
+}
+
 export async function discardIfEmpty(id: string, now: number = Date.now()): Promise<void> {
   await db.transaction('rw', db.entries, async () => {
     const entry = await db.entries.get(id)
