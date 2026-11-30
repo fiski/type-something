@@ -115,7 +115,7 @@ const FOCUS_KEY = 'ts.focus'
 const LAST_FOCUS_KEY = 'ts.lastFocus'
 const FOCUS_KINDS: FocusKind[] = ['typewriter', 'sentence', 'paragraph']
 
-const DEFAULT_WRITING: WritingPrefs = { focus: 'typewriter', lastFocus: 'typewriter' }
+const DEFAULT_WRITING: WritingPrefs = { focus: 'paragraph', lastFocus: 'paragraph' }
 
 export function isCentred(p: WritingPrefs): boolean {
   return p.focus !== 'off'
