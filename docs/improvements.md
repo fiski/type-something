@@ -2,6 +2,8 @@
 
 Ideas from a review of the app on 2026-11-30, roughly in order of how much they matter.
 
+**Order from here (decided 2026-11-30):** 6, 7, 8, 9, then 5 (search) last. Sync comes after the list.
+
 ## Protecting people's writing
 
 - [x] **1. Undo instead of "This can't be undone."** Deleting only marks an entry as deleted, so the confirm
