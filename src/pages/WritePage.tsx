@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from '
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptBar, PromptControls, PromptText } from '../components/PromptBar'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { SettingsPanel, SettingsSheet, WritingToggles } from '../components/WritingSettings'
 import { WritingSurface } from '../components/WritingSurface'
 import type { Entry } from '../db/db'
@@ -420,6 +421,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
               {settingsButton}
               {settingsOpen && <SettingsPanel onClose={closeSettings} />}
             </span>
+            <ThemeToggle />
           </div>
           <div className="flex items-baseline gap-8">
             <PromptControls entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
@@ -452,7 +454,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
         className={`text-muted fixed inset-x-0 mx-auto flex max-w-[66ch] items-baseline justify-between px-6 ${fadeClass}`}
         style={{ bottom: `calc(1.5rem + ${keyboardInset}px)` }}
       >
-        {settingsButton}
+        <div className="flex items-baseline gap-6">
+          {settingsButton}
+          <ThemeToggle />
+        </div>
         {doneButton}
       </footer>
       {settingsOpen && <SettingsSheet onClose={closeSettings} />}

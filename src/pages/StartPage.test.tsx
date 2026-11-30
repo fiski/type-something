@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { getEntry, markFinished, newDraft, saveEntry } from '../db/entries'
@@ -151,4 +151,34 @@ test('a blinking bar marks the focused box as ready, and goes when it loses focu
   expect(container.querySelector('.animate-caret-blink')).toBeInTheDocument()
   box.blur()
   await waitFor(() => expect(container.querySelector('.animate-caret-blink')).not.toBeInTheDocument())
+})
+
+describe('on a desktop with a mouse', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }))
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  test('the top bar stays out of sight until the mouse moves', async () => {
+    renderAt()
+    const controls = await screen.findByTestId('controls')
+    expect(controls).toHaveAttribute('data-faded', 'true')
+    expect(controls).toHaveClass('opacity-0')
+    fireEvent.mouseMove(window)
+    expect(controls).toHaveAttribute('data-faded', 'false')
+    expect(controls).toHaveClass('opacity-100')
+  })
+
+  test('the top bar holds the font switch and the theme toggle', async () => {
+    renderAt()
+    const controls = await screen.findByTestId('controls')
+    expect(within(controls).getByRole('button', { name: 'Duo' })).toBeInTheDocument()
+    expect(within(controls).getByRole('button', { name: /switch to (light|dark) theme/i })).toBeInTheDocument()
+  })
+})
+
+test('on a phone, there is no top bar on the start screen', async () => {
+  renderAt()
+  await screen.findByRole('heading', { name: 'type something' })
+  expect(screen.queryByTestId('controls')).toBeNull()
 })

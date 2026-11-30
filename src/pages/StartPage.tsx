@@ -1,16 +1,21 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
 import { latestUnfinished } from '../db/entries'
+import { FontSwitch } from '../components/FontSwitch'
 import { HoverUnderline } from '../components/HoverUnderline'
-import { useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
+import { ThemeToggle } from '../components/ThemeToggle'
+import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { firstLine } from '../lib/words'
 
 export function StartPage() {
   const navigate = useNavigate()
   const unfinished = useLiveQuery(latestUnfinished)
   const wide = useMediaQuery(WIDE_QUERY)
+  // With a mouse, the same top bar as the write page: out of sight until the mouse moves, so the start stays empty.
+  const withMouse = useMediaQuery(MOUSE_QUERY) && wide
+  const [barShown, setBarShown] = useState(false)
   const composing = useRef(false)
   const started = useRef(false)
   const [focused, setFocused] = useState(false)
@@ -28,62 +33,84 @@ export function StartPage() {
   }
   const start = (mode: EntryMode) => navigate(`/write/${crypto.randomUUID()}?mode=${mode}`)
 
+  useEffect(() => {
+    if (!withMouse || barShown) return
+    const show = () => setBarShown(true)
+    window.addEventListener('mousemove', show)
+    return () => window.removeEventListener('mousemove', show)
+  }, [withMouse, barShown])
+
   return (
-    <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-12 px-6 py-16">
-      <h1 className="sr-only">type something</h1>
-      <div className="flex flex-col items-start gap-5 text-2xl sm:text-3xl">
-        <div className="relative w-full">
-          {showBar && (
-            <span
-              aria-hidden
-              className="bg-fg animate-caret-blink pointer-events-none absolute top-1/2 left-0 h-[1.1em] w-[2px] -translate-y-1/2"
-            />
-          )}
-          <textarea
-            // A phone opens its keyboard only for a tap on the box itself, so there it waits for that tap.
-            autoFocus={wide}
-            onFocus={() => setFocused(true)}
-            onBlur={() => setFocused(false)}
-            rows={1}
-            aria-label={label}
-            placeholder={label}
-            // Uncontrolled: a controlled empty value would be put back mid-composition and break an IME.
-            onCompositionStart={() => {
-              composing.current = true
-              setComposingNow(true)
-            }}
-            onChange={(e) => {
-              if (composing.current || (e.nativeEvent as InputEvent).isComposing) return
-              startWith(e.target.value)
-            }}
-            onCompositionEnd={(e) => {
-              composing.current = false
-              setComposingNow(false)
-              startWith(e.currentTarget.value)
-            }}
-            className={`placeholder:text-muted block w-full resize-none bg-transparent whitespace-nowrap outline-none ${
-              showBar ? 'caret-transparent' : ''
-            }`}
-          />
-        </div>
-        <button
-          type="button"
-          onClick={() => start('prompted')}
-          className="group/underline text-left transition-[opacity,transform] hover:opacity-60"
+    <>
+      {withMouse && (
+        <header
+          data-testid="controls"
+          data-faded={!barShown}
+          // Tabbing into it shows it too, for a keyboard without a mouse to move.
+          className={`text-muted fixed inset-x-0 top-0 z-10 flex items-baseline gap-6 px-6 py-5 transition-opacity duration-500 focus-within:opacity-100 ${
+            barShown ? 'opacity-100' : 'pointer-events-none opacity-0'
+          }`}
         >
-          <HoverUnderline>Give me something to type about</HoverUnderline>
-        </button>
-      </div>
-      <nav className="text-muted flex flex-col items-start gap-3">
-        {unfinished && (
-          <Link to={`/write/${unfinished.id}`} className="group/underline hover:text-fg">
-            <HoverUnderline>Continue: "{firstLine(unfinished.text)}"</HoverUnderline>
+          <FontSwitch />
+          <ThemeToggle />
+        </header>
+      )}
+      <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-12 px-6 py-16">
+        <h1 className="sr-only">type something</h1>
+        <div className="flex flex-col items-start gap-5 text-2xl sm:text-3xl">
+          <div className="relative w-full">
+            {showBar && (
+              <span
+                aria-hidden
+                className="bg-caret animate-caret-blink pointer-events-none absolute top-1/2 left-0 h-[1.1em] w-[2px] -translate-y-1/2"
+              />
+            )}
+            <textarea
+              // A phone opens its keyboard only for a tap on the box itself, so there it waits for that tap.
+              autoFocus={wide}
+              onFocus={() => setFocused(true)}
+              onBlur={() => setFocused(false)}
+              rows={1}
+              aria-label={label}
+              placeholder={label}
+              // Uncontrolled: a controlled empty value would be put back mid-composition and break an IME.
+              onCompositionStart={() => {
+                composing.current = true
+                setComposingNow(true)
+              }}
+              onChange={(e) => {
+                if (composing.current || (e.nativeEvent as InputEvent).isComposing) return
+                startWith(e.target.value)
+              }}
+              onCompositionEnd={(e) => {
+                composing.current = false
+                setComposingNow(false)
+                startWith(e.currentTarget.value)
+              }}
+              className={`placeholder:text-muted block w-full resize-none bg-transparent whitespace-nowrap outline-none ${
+                showBar ? 'caret-transparent' : ''
+              }`}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => start('prompted')}
+            className="group/underline text-left transition-[opacity,transform] hover:opacity-60"
+          >
+            <HoverUnderline>Give me something to type about</HoverUnderline>
+          </button>
+        </div>
+        <nav className="text-muted flex flex-col items-start gap-3">
+          {unfinished && (
+            <Link to={`/write/${unfinished.id}`} className="group/underline hover:text-fg">
+              <HoverUnderline>Continue: "{firstLine(unfinished.text)}"</HoverUnderline>
+            </Link>
+          )}
+          <Link to="/history" className="group/underline hover:text-fg">
+            <HoverUnderline>History</HoverUnderline>
           </Link>
-        )}
-        <Link to="/history" className="group/underline hover:text-fg">
-          <HoverUnderline>History</HoverUnderline>
-        </Link>
-      </nav>
-    </main>
+        </nav>
+      </main>
+    </>
   )
 }

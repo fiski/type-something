@@ -48,6 +48,62 @@ export function applyFont(font: FontChoice): void {
   document.documentElement.dataset.font = font
 }
 
+/** System follows the OS (the CSS does that on its own); Light and Dark pin it. */
+export type ThemeChoice = 'system' | 'light' | 'dark'
+
+const THEME_KEY = 'ts.theme'
+const THEMES: ThemeChoice[] = ['system', 'light', 'dark']
+/** The browser bar's colour for each theme, matching --color-bg. */
+const THEME_COLORS = { light: '#F7F7F7', dark: '#151515' } as const
+
+let theme: ThemeChoice | null = null
+const themeListeners = new Set<() => void>()
+
+export function getTheme(): ThemeChoice {
+  if (!theme) {
+    const stored = readStored(THEME_KEY)
+    theme = THEMES.includes(stored as ThemeChoice) ? (stored as ThemeChoice) : 'system'
+  }
+  return theme
+}
+
+export function setTheme(next: ThemeChoice): void {
+  theme = next
+  try {
+    localStorage.setItem(THEME_KEY, next)
+  } catch {
+    // Storage unavailable: the choice lasts for this page only.
+  }
+  themeListeners.forEach((listener) => listener())
+}
+
+function subscribeTheme(listener: () => void): () => void {
+  themeListeners.add(listener)
+  return () => themeListeners.delete(listener)
+}
+
+export function useTheme(): ThemeChoice {
+  return useSyncExternalStore(subscribeTheme, getTheme, () => 'system')
+}
+
+export function resetThemeForTests(): void {
+  theme = null
+}
+
+/**
+ * Pins the page to a theme, or hands it back to the OS. index.html has one theme-color tag per OS scheme; a pinned
+ * theme points both at its own colour so the browser bar matches whatever the OS says.
+ */
+export function applyTheme(choice: ThemeChoice): void {
+  const root = document.documentElement
+  if (choice === 'system') delete root.dataset.theme
+  else root.dataset.theme = choice
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((meta) => {
+    const scheme = meta.media.includes('dark') ? 'dark' : 'light'
+    meta.content = THEME_COLORS[choice === 'system' ? scheme : choice]
+  })
+}
+
 /** Off, or one of the kinds of focus. Every kind keeps the typing line centred; Sentence and Paragraph also dim the rest. */
 export type FocusSetting = 'off' | 'typewriter' | 'sentence' | 'paragraph'
 export type FocusKind = Exclude<FocusSetting, 'off'>

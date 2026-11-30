@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { setWritingPrefs, useWritingPrefs, type FocusSetting } from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
 import { HoverUnderline } from './HoverUnderline'
+import { ThemeSwitch } from './ThemeSwitch'
 
 const FOCUS_OPTIONS: { value: FocusSetting; label: string }[] = [
   { value: 'off', label: 'Off' },
@@ -27,6 +28,11 @@ export function WritingSettings() {
       <Group title="Font">
         <div className="flex min-h-11 items-center">
           <FontSwitch markCurrent />
+        </div>
+      </Group>
+      <Group title="Theme">
+        <div className="flex min-h-11 items-center">
+          <ThemeSwitch />
         </div>
       </Group>
       <Group title="Focus">
@@ -75,7 +81,7 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-label="Writing settings"
-        className="animate-sheet-in bg-bg w-full rounded-t-2xl px-6 pt-5 pb-8"
+        className="animate-sheet-in bg-bg ring-edge w-full ring-1 rounded-t-2xl px-6 pt-5 pb-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-baseline justify-between">
@@ -110,7 +116,7 @@ export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void
       role="dialog"
       aria-label="Writing settings"
       // Under the Aa button, its text in line with "Aa", at the bar's lower edge (the bar's py-5); full-size text again.
-      className="animate-drop-in bg-bg absolute top-full -left-5 z-10 mt-5 w-80 rounded-lg px-5 py-4 text-base shadow-[0_4px_24px_rgb(25_25_25/0.12)]"
+      className="animate-drop-in bg-bg absolute top-full -left-5 z-10 mt-5 w-80 rounded-lg px-5 py-4 text-base ring-edge shadow-[0_4px_24px_var(--color-shadow)] ring-1"
     >
       <WritingSettings />
     </div>

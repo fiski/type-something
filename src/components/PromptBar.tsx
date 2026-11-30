@@ -124,7 +124,7 @@ export function PromptControls({ entry, onChange, onOpenChange }: ControlsProps)
           ref={panel}
           role="dialog"
           aria-label="Nudge options"
-          className="animate-drop-in bg-bg text-fg absolute top-full -right-5 z-10 mt-5 w-64 rounded-lg px-5 py-3 text-base shadow-[0_4px_24px_rgb(25_25_25/0.12)]"
+          className="animate-drop-in bg-bg text-fg absolute top-full -right-5 z-10 mt-5 w-64 rounded-lg px-5 py-3 text-base ring-edge shadow-[0_4px_24px_var(--color-shadow)] ring-1"
         >
           <button
             type="button"

@@ -5,6 +5,10 @@
   --color-fg: #191919;
   --color-muted: rgb(25 25 25 / 0.45);
   --color-dim: #8C8C8C;
+  --color-caret: #477DB7;
+  --color-shadow: rgb(25 25 25 / 0.12);
+  /* A hairline around popovers and sheets. Not needed in light, where the shadow sets them apart. */
+  --color-edge: transparent;
   --ease-out-quiet: cubic-bezier(0.22, 1, 0.36, 1);
   --animate-fade-in: fade-in 400ms ease-out both;
   --animate-fade-in-quick: fade-in 220ms ease-out both;
@@ -71,6 +75,33 @@
   }
 }
 
+/*
+ * Dark theme, from the Figma draft. Overriding the @theme variables re-colours every colour utility (bg-bg, text-fg, ...).
+ * It follows the OS until a theme is picked in the settings, which sets data-theme on <html>.
+ */
+:root[data-theme="dark"] {
+  --color-bg: #151515;
+  --color-fg: #F7F7F7;
+  --color-muted: rgb(247 247 247 / 0.45);
+  --color-dim: #8C8C8C;
+  --color-caret: #598ABF;
+  --color-shadow: rgb(0 0 0 / 0.5);
+  --color-edge: rgb(247 247 247 / 0.08);
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --color-bg: #151515;
+    --color-fg: #F7F7F7;
+    --color-muted: rgb(247 247 247 / 0.45);
+    --color-dim: #8C8C8C;
+    --color-caret: #598ABF;
+    --color-shadow: rgb(0 0 0 / 0.5);
+    --color-edge: rgb(247 247 247 / 0.08);
+    color-scheme: dark;
+  }
+}
+
 :root {
   --font-text: "iA Writer Duo", ui-monospace, monospace;
 }
@@ -84,5 +115,6 @@
 body {
   background: var(--color-bg);
   color: var(--color-fg);
+  caret-color: var(--color-caret);
   font-family: var(--font-text);
 }
