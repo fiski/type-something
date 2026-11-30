@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ImportError, exportAll, importFromText } from '../db/backup'
 import type { Entry } from '../db/db'
-import { deleteEntry, listEntries } from '../db/entries'
+import { deleteAllEntries, deleteEntry, listEntries } from '../db/entries'
 import { dayLabel } from '../lib/dates'
 import { countWords, firstLine } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
@@ -51,6 +51,14 @@ export function HistoryPage() {
 
   const onDelete = async (entry: Entry) => {
     if (window.confirm(`Delete "${firstLine(entry.text, 40)}"? This can't be undone.`)) await deleteEntry(entry.id)
+  }
+
+  const onDeleteAll = async () => {
+    const n = entries?.length ?? 0
+    if (n === 0) return
+    if (!window.confirm(`Delete all ${n === 1 ? 'entry' : `${n} entries`}? This can't be undone. Export first if you want a backup.`)) return
+    await deleteAllEntries()
+    setStatus('')
   }
 
   return (
@@ -113,6 +121,11 @@ export function HistoryPage() {
         <button type="button" onClick={() => fileInput.current?.click()} className="group/underline hover:text-fg">
           <HoverUnderline>Import</HoverUnderline>
         </button>
+        {entries && entries.length > 0 && (
+          <button type="button" onClick={() => void onDeleteAll()} className="group/underline hover:text-fg">
+            <HoverUnderline>Delete all</HoverUnderline>
+          </button>
+        )}
         <input
           ref={fileInput}
           type="file"

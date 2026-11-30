@@ -80,6 +80,23 @@ test('Export all downloads a dated JSON file', async () => {
   expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
 })
 
+test('Delete all asks first, then tombstones every entry', async () => {
+  await add('a', 'one', new Date(2026, 10, 27, 8))
+  await add('b', 'two', new Date(2026, 10, 26, 8))
+  renderHistory()
+  await screen.findByText('one')
+  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Delete all' }))
+  expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Delete all 2 entries?'))
+  expect(screen.getByText('one')).toBeInTheDocument()
+  confirm.mockReturnValue(true)
+  await userEvent.click(screen.getByRole('button', { name: 'Delete all' }))
+  expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument()
+  expect((await getEntry('a'))?.deletedAt).toEqual(expect.any(Number))
+  expect((await getEntry('b'))?.deletedAt).toEqual(expect.any(Number))
+  expect(screen.queryByRole('button', { name: 'Delete all' })).not.toBeInTheDocument()
+})
+
 test('Import reads a backup file and reports the count', async () => {
   const file = buildExport([
     { ...newDraft('free', NOW.getTime(), 'x'), text: 'imported one' },
