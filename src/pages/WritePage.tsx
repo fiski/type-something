@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
 import { PromptControls, PromptText } from '../components/PromptBar'
@@ -397,6 +397,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       recentreRef={recentre}
     />
   )
+  // Leaving saves on the way out, as any navigation does; an empty entry is dropped.
+  const historyLink = (
+    <Link to="/history" className="group/underline hover:text-fg">
+      <HoverUnderline>History</HoverUnderline>
+    </Link>
+  )
   const doneButton = (
     <button type="button" onClick={() => void finish()} className="group/underline text-muted hover:text-fg">
       <HoverUnderline>Done</HoverUnderline>
@@ -439,6 +445,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           </div>
           <div className="flex items-baseline gap-8">
             <PromptControls entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
+            <span className="text-sm">{historyLink}</span>
             <span className="text-sm">{doneButton}</span>
           </div>
         </header>
@@ -479,7 +486,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           {settingsButton}
           <ThemeToggle />
         </div>
-        {doneButton}
+        <div className="flex items-baseline gap-6">
+          {historyLink}
+          {doneButton}
+        </div>
       </footer>
       {settingsOpen && <SettingsSheet onClose={closeSettings} />}
     </div>
