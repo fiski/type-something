@@ -292,12 +292,28 @@ test('with focus off the canvas is not centred and typing does not scroll', asyn
   scrollTo.mockRestore()
 })
 
-test('typewriter scrolls the caret line on typing', async () => {
+// A scroll per keystroke fought iOS's own nudge to keep the caret in view, and the page jittered with every key.
+test('typewriter scrolls when typing moves the caret to another line, not along one', async () => {
+  let lineTop = 0
+  const offsetTop = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.hasAttribute('data-caret') ? lineTop : 0
+  })
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   renderAt(`/write/${ID}?mode=free`)
-  await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'a')
-  expect(scrollTo).toHaveBeenCalled()
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  await act(() => sleep(0))
+  scrollTo.mockClear()
+  lineTop = 30
+  await userEvent.type(box, 'a')
+  expect(scrollTo).toHaveBeenCalledTimes(1)
+  scrollTo.mockClear()
+  await userEvent.type(box, 'bc')
+  expect(scrollTo).not.toHaveBeenCalled()
+  lineTop = 60
+  await userEvent.type(box, 'd')
+  expect(scrollTo).toHaveBeenCalledTimes(1)
   scrollTo.mockRestore()
+  offsetTop.mockRestore()
 })
 
 const instant = expect.objectContaining({ behavior: 'instant' })
