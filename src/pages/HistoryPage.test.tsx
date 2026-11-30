@@ -43,7 +43,7 @@ test('a row shows the first line, word count and visible prompt, and opens the e
   await add('b', 'one', new Date(2026, 10, 27, 9), { promptId: 'q', promptText: 'A hidden prompt', promptHidden: true })
   renderHistory()
   const link = await screen.findByRole('link', { name: /first line here/ })
-  expect(link).toHaveAttribute('href', '/write/a')
+  expect(link).toHaveAttribute('href', '/read/a')
   const row = link.closest('li')!
   expect(within(row).getByText('5 words')).toBeInTheDocument()
   expect(within(row).getByText('A visible prompt')).toBeInTheDocument()
