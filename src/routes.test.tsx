@@ -6,6 +6,7 @@ test.each([
   ['/', /type something/i],
   ['/history', /history/i],
   ['/write/abc?mode=free', /write/i],
+  ['/read/abc', /history/i],
 ])('route %s renders', async (path, heading) => {
   render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: [path] })} />)
   expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()

@@ -17,8 +17,9 @@ Ideas from a review of the app on 2026-11-30, roughly in order of how much they 
 
 ## History page
 
-- [ ] **4. A read-only view of an entry.** Every entry opens in the editor, so rereading risks a stray keystroke,
-      and opening an entry already moves it up in the order.
+- [x] **4. A read-only view of an entry.** Every entry opened in the editor, so rereading risked a stray keystroke.
+      History now opens `/read/:id`: the prompt (if shown), the whole text, word count and when it was written,
+      with Back and Edit.
 - [ ] **5. Search.** A plain substring filter, once there are a few dozen entries.
 - [ ] **6. Export as plain text or Markdown** as well as JSON: one `.md` per entry, or one long file.
 

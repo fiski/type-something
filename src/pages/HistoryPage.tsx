@@ -100,7 +100,7 @@ export function HistoryPage() {
               {group.map((entry) => (
                 <li key={entry.id} className="group flex items-start justify-between gap-4">
                   <div className="min-w-0">
-                    <Link to={`/write/${entry.id}`} className="group/underline block truncate hover:opacity-60">
+                    <Link to={`/read/${entry.id}`} className="group/underline block truncate hover:opacity-60">
                       <HoverUnderline>{firstLine(entry.text) || '…'}</HoverUnderline>
                     </Link>
                     <p className="text-muted mt-1 text-sm">

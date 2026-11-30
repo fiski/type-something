@@ -1,0 +1,69 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
+import { routes } from '../routes'
+
+const NOW = new Date(2026, 10, 27, 15)
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(NOW)
+})
+afterEach(() => vi.useRealTimers())
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(routes, { initialEntries: ['/history', path], initialIndex: 1 })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+test('shows the whole text, the visible prompt, word count and when, with nothing to type into', async () => {
+  const created = new Date(2026, 10, 26, 9, 5).getTime()
+  await saveEntry(
+    { ...newDraft('prompted', created, 'a'), text: 'first line\n\nsecond paragraph', promptText: 'What did you see?', promptHidden: false },
+    created,
+  )
+  renderAt('/read/a')
+  expect(await screen.findByText(/second paragraph/)).toBeInTheDocument()
+  expect(screen.getByText('What did you see?')).toBeInTheDocument()
+  expect(screen.getByText('4 words · Yesterday, 09:05')).toBeInTheDocument()
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+})
+
+test('a hidden prompt stays hidden', async () => {
+  await saveEntry({ ...newDraft('free', 1, 'a'), text: 'words', promptText: 'Secret prompt', promptHidden: true }, 1)
+  renderAt('/read/a')
+  await screen.findByText('words')
+  expect(screen.queryByText('Secret prompt')).not.toBeInTheDocument()
+})
+
+test('Edit opens the entry on the canvas; Back goes to history', async () => {
+  await saveEntry({ ...newDraft('free', 1, 'a'), text: 'words' }, 1)
+  const router = renderAt('/read/a')
+  await userEvent.click(await screen.findByRole('link', { name: 'Edit' }))
+  expect(router.state.location.pathname).toBe('/write/a')
+  expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('words')
+  await router.navigate('/read/a')
+  await userEvent.click(await screen.findByRole('link', { name: 'Back' }))
+  expect(router.state.location.pathname).toBe('/history')
+})
+
+test('reading does not change the entry', async () => {
+  await saveEntry({ ...newDraft('free', 1, 'a'), text: 'words' }, 50)
+  renderAt('/read/a')
+  await screen.findByText('words')
+  expect((await getEntry('a'))?.updatedAt).toBe(50)
+})
+
+test.each([
+  ['an unknown id', async () => {}],
+  ['a deleted entry', async () => {
+    await saveEntry({ ...newDraft('free', 1, 'gone'), text: 'words' }, 1)
+    await deleteEntry('gone', 2)
+  }],
+])('%s goes back to history', async (_, setup) => {
+  await setup()
+  const router = renderAt('/read/gone')
+  await waitFor(() => expect(router.state.location.pathname).toBe('/history'))
+})
