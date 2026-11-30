@@ -79,3 +79,8 @@ test('uses the visual viewport when present', () => {
 
   expect(scrollTo).toHaveBeenCalledWith({ top: 485, behavior: 'smooth' })
 })
+
+test('a different line puts the caret that far down instead', () => {
+  // Line at a third of 600px = 200px from the top: the caret's middle (500 + 10) moves up 310px.
+  expect(typewriterScrollY({ caretTop: 500, caretHeight: 20, scrollY: 0, viewTop: 0, viewHeight: 600, line: 1 / 3 })).toBe(310)
+})
