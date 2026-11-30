@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { setWritingPrefs, useWritingPrefs, type FocusSetting } from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
 import { HoverUnderline } from './HoverUnderline'
+import { TextSizeSlider } from './TextSizeSlider'
 import { ThemeSwitch } from './ThemeSwitch'
 
 const FOCUS_OPTIONS: { value: FocusSetting; label: string }[] = [
@@ -20,7 +21,8 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-export function WritingSettings() {
+/** `showTextSize`: the size slider, on the desktop only for now (phones keep the default size). */
+export function WritingSettings({ showTextSize = false }: { showTextSize?: boolean }) {
   const [prefs] = useWritingPrefs()
 
   return (
@@ -30,6 +32,11 @@ export function WritingSettings() {
           <FontSwitch markCurrent />
         </div>
       </Group>
+      {showTextSize && (
+        <Group title="Size">
+          <TextSizeSlider />
+        </Group>
+      )}
       <Group title="Theme">
         <div className="flex min-h-11 items-center">
           <ThemeSwitch />
@@ -118,7 +125,7 @@ export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void
       // Under the Aa button, its text in line with "Aa", at the bar's lower edge (the bar's py-5); full-size text again.
       className="animate-drop-in bg-bg absolute top-full -left-5 z-10 mt-5 w-80 rounded-lg px-5 py-4 text-base ring-edge shadow-[0_4px_24px_var(--color-shadow)] ring-1"
     >
-      <WritingSettings />
+      <WritingSettings showTextSize />
     </div>
   )
 }

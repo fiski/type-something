@@ -11,6 +11,14 @@ afterEach(() => {
 })
 
 describe('WritingSettings', () => {
+  it('shows the text size slider in the desktop panel only, not the phone sheet', () => {
+    const panel = render(<SettingsPanel onClose={() => {}} />)
+    expect(screen.getByRole('slider', { name: 'Text size' })).toBeInTheDocument()
+    panel.unmount()
+    render(<SettingsSheet onClose={() => {}} />)
+    expect(screen.queryByRole('slider', { name: 'Text size' })).not.toBeInTheDocument()
+  })
+
   it('focus options reflect and change the setting', async () => {
     render(<WritingSettings />)
     const names = screen.getAllByRole('radio').map((r) => r.textContent?.replace('✓', '').trim())

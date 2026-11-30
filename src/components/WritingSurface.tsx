@@ -18,11 +18,11 @@ type Props = {
 }
 
 // The plain textarea, exactly as the write page had it before focus existed.
-const PLAIN = 'w-full flex-1 resize-none bg-transparent pb-32 text-xl leading-relaxed outline-none'
+const PLAIN = 'w-full flex-1 resize-none bg-transparent pb-32 text-(length:--text-writing) leading-relaxed outline-none'
 
 // Everything that decides where a glyph lands. Both layers take this one string so they cannot drift:
 // if the mirror wraps a line differently from the textarea, the visible text doubles or shifts.
-const METRICS = 'w-full pb-32 text-xl leading-relaxed whitespace-pre-wrap break-words [tab-size:8]'
+const METRICS = 'w-full pb-32 text-(length:--text-writing) leading-relaxed whitespace-pre-wrap break-words [tab-size:8]'
 
 export function WritingSurface({
   value,

@@ -37,7 +37,7 @@ export function ReadPage() {
       </header>
       <article className="animate-fade-in">
         {showPrompt && <p className="pb-6">{entry.promptText}</p>}
-        <div className="text-xl leading-relaxed break-words whitespace-pre-wrap">{entry.text}</div>
+        <div className="text-(length:--text-writing) leading-relaxed break-words whitespace-pre-wrap">{entry.text}</div>
         <p className="text-muted mt-16 text-sm">
           {plural(countWords(entry.text), 'word')} · {writtenAt(entry.createdAt, now)}
         </p>
