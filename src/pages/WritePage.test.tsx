@@ -220,9 +220,9 @@ test('changing settings mid-entry keeps the text and the cursor', async () => {
 /** The text column: the box that takes the centring padding. */
 const column = (box: HTMLElement) => box.closest('.max-w-\\[66ch\\]')
 
-test('by default the canvas is centred', async () => {
+test('by default the canvas is centred, on a phone with the line higher up', async () => {
   renderAt(`/write/${ID}?mode=free`)
-  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[45dvh]', 'pb-[55dvh]')
+  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[35dvh]', 'pb-[70dvh]')
 })
 
 // iOS covers the page with the keyboard without shrinking it: the column needs that much more room below the text,
@@ -240,7 +240,7 @@ test('on a phone, an open keyboard adds its height to the room below the text, a
     vv.dispatchEvent(new Event('resize'))
   })
   await sleep(KEYBOARD_SETTLE_MS + 50)
-  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(70dvh + 300px)')
   expect(scrollTo).toHaveBeenCalled()
 
   // iOS moves the visual viewport as the page scrolls. That must not re-pad and re-scroll, or the page bounces.
@@ -250,7 +250,7 @@ test('on a phone, an open keyboard adds its height to the room below the text, a
     vv.dispatchEvent(new Event('scroll'))
   })
   await sleep(KEYBOARD_SETTLE_MS + 50)
-  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(70dvh + 300px)')
   expect(scrollTo).not.toHaveBeenCalled()
 
   // A suggestion bar appearing over the keys is not the keyboard changing: no re-centring.
@@ -259,7 +259,7 @@ test('on a phone, an open keyboard adds its height to the room below the text, a
     vv.dispatchEvent(new Event('resize'))
   })
   await sleep(KEYBOARD_SETTLE_MS + 50)
-  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(55dvh + 300px)')
+  expect((column(box) as HTMLElement).style.paddingBottom).toBe('calc(70dvh + 300px)')
   expect(scrollTo).not.toHaveBeenCalled()
 
   // The keyboard closing is.
@@ -285,7 +285,7 @@ test('with focus off the canvas is not centred and typing does not scroll', asyn
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   renderAt(`/write/${ID}?mode=free`)
   const box = await screen.findByRole('textbox', { name: 'Write' })
-  expect(column(box)).not.toHaveClass('pt-[45dvh]')
+  expect(column(box)).not.toHaveClass('pt-[35dvh]')
   expect(screen.queryByTestId('mirror')).toBeNull()
   await userEvent.type(box, 'a')
   expect(scrollTo).not.toHaveBeenCalled()

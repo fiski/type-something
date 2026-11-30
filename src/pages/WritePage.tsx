@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Navigate, useLocation, useNavigate, useParams, useSearchParams } from 'react-router'
 import { DoneScreen } from '../components/DoneScreen'
 import { FontSwitch } from '../components/FontSwitch'
-import { PromptBar, PromptControls, PromptText } from '../components/PromptBar'
+import { PromptControls, PromptText } from '../components/PromptBar'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SettingsPanel, SettingsSheet, WritingToggles } from '../components/WritingSettings'
 import { WritingSurface } from '../components/WritingSurface'
@@ -11,7 +11,7 @@ import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } fro
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
 import { isCentred, useFont, useWritingPrefs } from '../lib/prefs'
-import { scrollCaretToLine } from '../lib/typewriter'
+import { PHONE_TYPEWRITER_LINE, scrollCaretToLine, TYPEWRITER_LINE } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
@@ -102,6 +102,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const [done, setDone] = useState<DoneStats | null>(null)
   const [faded, setFaded] = useState(false)
   const [keyboardInset, setKeyboardInset] = useState(0)
+  // How far down the layout the visible area starts: iOS slides it down while the keyboard is open.
+  const [viewTop, setViewTop] = useState(0)
   const [keyboardHeight, setKeyboardHeight] = useState(0)
   const wide = useMediaQuery(WIDE_QUERY)
   const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
@@ -225,11 +227,14 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     }
   }, [])
 
-  // Keep the Done button above an on-screen keyboard.
+  // Keep the Done button above an on-screen keyboard, and the top bar at the top of what is visible.
   useEffect(() => {
     const vv = window.visualViewport
     if (!vv) return
-    const onResize = () => setKeyboardInset(Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)))
+    const onResize = () => {
+      setKeyboardInset(Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)))
+      setViewTop(Math.max(0, vv.offsetTop))
+    }
     vv.addEventListener('resize', onResize)
     vv.addEventListener('scroll', onResize)
     return () => {
@@ -344,8 +349,9 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const hidden = faded && !settingsOpen && !promptMenuOpen
   const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
   // Focus (any kind) centres the typing line: room above and below, so the first and last lines can reach it.
-  // Prompt and text move together.
-  const columnPadding = centred ? 'pt-[45dvh] pb-[55dvh]' : ''
+  // Prompt and text move together. On a phone the line sits higher, a third of the way down what is visible.
+  const columnPadding = !centred ? '' : wide ? 'pt-[45dvh] pb-[55dvh]' : 'pt-[35dvh] pb-[70dvh]'
+  const typewriterLine = wide ? TYPEWRITER_LINE : PHONE_TYPEWRITER_LINE
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)
     textarea.current?.focus()
@@ -378,7 +384,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       textareaRef={textarea}
       caretRef={caret}
       onCaretMove={(how) => {
-        if (centred && caret.current) scrollCaretToLine(caret.current, how)
+        if (centred && caret.current) scrollCaretToLine(caret.current, { ...how, line: typewriterLine })
       }}
       recentreRef={recentre}
     />
@@ -439,14 +445,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   return (
     <div
-      className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding}`}
+      className={`mx-auto flex min-h-dvh max-w-[66ch] flex-col px-6 ${columnPadding || 'pt-16'}`}
       // A phone keyboard covers the page without shrinking it (dvh ignores it), so the room below the text grows by
       // the keyboard's height. Without it the page cannot scroll far enough and the line sits low, on the footer.
-      style={centred && keyboardHeight > 0 ? { paddingBottom: `calc(55dvh + ${keyboardHeight}px)` } : undefined}
+      style={centred && keyboardHeight > 0 ? { paddingBottom: `calc(70dvh + ${keyboardHeight}px)` } : undefined}
     >
-      <header data-testid="controls" data-faded={hidden} className={`text-muted flex min-h-14 items-center gap-4 py-4 ${fadeClass}`}>
-        <PromptBar entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
+      {/* Pinned to the top of what is visible, so "Nudge me" stays in reach above the keyboard. */}
+      <header
+        data-testid="controls"
+        data-faded={hidden}
+        className={`text-muted fixed inset-x-0 z-10 mx-auto flex min-h-14 max-w-[66ch] items-center justify-end px-6 py-4 ${fadeClass}`}
+        style={{ top: viewTop }}
+      >
+        <PromptControls entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
       </header>
+      <PromptText entry={entry} onChange={onPromptChange} className="pb-6" />
       {saveFailedLine}
       {writingArea}
       <footer
