@@ -51,18 +51,20 @@ test('a row shows the first line, word count and visible prompt, and opens the e
   expect(screen.queryByText('A hidden prompt')).not.toBeInTheDocument()
 })
 
-test('delete asks first, then tombstones the entry', async () => {
+test('delete tombstones the entry without asking, and Undo brings it back', async () => {
   await add('a', 'keep me', new Date(2026, 10, 27, 8))
   renderHistory()
   const row = (await screen.findByRole('link', { name: /keep me/ })).closest('li')!
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const confirm = vi.spyOn(window, 'confirm')
   await userEvent.click(within(row).getByRole('button', { name: 'Delete' }))
-  expect(confirm).toHaveBeenCalled()
-  expect(screen.getByRole('link', { name: /keep me/ })).toBeInTheDocument()
-  confirm.mockReturnValue(true)
-  await userEvent.click(within(row).getByRole('button', { name: 'Delete' }))
+  expect(confirm).not.toHaveBeenCalled()
   await waitFor(() => expect(screen.queryByRole('link', { name: /keep me/ })).not.toBeInTheDocument())
   expect((await getEntry('a'))?.deletedAt).toEqual(expect.any(Number))
+  expect(screen.getByRole('status')).toHaveTextContent('Deleted "keep me"')
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByRole('link', { name: /keep me/ })).toBeInTheDocument()
+  expect((await getEntry('a'))?.deletedAt).toBeUndefined()
+  expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
 })
 
 test('Export all downloads a dated JSON file', async () => {
@@ -95,6 +97,11 @@ test('Delete all asks first, then tombstones every entry', async () => {
   expect((await getEntry('a'))?.deletedAt).toEqual(expect.any(Number))
   expect((await getEntry('b'))?.deletedAt).toEqual(expect.any(Number))
   expect(screen.queryByRole('button', { name: 'Delete all' })).not.toBeInTheDocument()
+  expect(confirm.mock.calls[0][0]).not.toMatch(/undone/)
+  expect(screen.getByRole('status')).toHaveTextContent('Deleted 2 entries')
+  await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
+  expect(await screen.findByText('one')).toBeInTheDocument()
+  expect(screen.getByText('two')).toBeInTheDocument()
 })
 
 test('Import reads a backup file and reports the count', async () => {

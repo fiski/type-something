@@ -3,7 +3,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { ImportError, exportAll, importFromText } from '../db/backup'
 import type { Entry } from '../db/db'
-import { deleteAllEntries, deleteEntry, listEntries } from '../db/entries'
+import { deleteAllEntries, deleteEntry, listEntries, restoreEntries } from '../db/entries'
 import { dayLabel } from '../lib/dates'
 import { countWords, firstLine } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
@@ -33,6 +33,8 @@ async function download() {
 export function HistoryPage() {
   const entries = useLiveQuery(listEntries)
   const [status, setStatus] = useState('')
+  // The last delete, until it is undone or another takes its place. Shown until they leave the page.
+  const [undo, setUndo] = useState<{ ids: string[]; label: string } | null>(null)
   const [now] = useState(Date.now)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -49,20 +51,30 @@ export function HistoryPage() {
     }
   }
 
+  // No confirm for one entry: it can be undone.
   const onDelete = async (entry: Entry) => {
-    if (window.confirm(`Delete "${firstLine(entry.text, 40)}"? This can't be undone.`)) await deleteEntry(entry.id)
+    await deleteEntry(entry.id)
+    setUndo({ ids: [entry.id], label: `Deleted "${firstLine(entry.text, 40)}"` })
   }
 
+  // Everything at once is a big step for a stray click, so that one still asks.
   const onDeleteAll = async () => {
     const n = entries?.length ?? 0
     if (n === 0) return
-    if (!window.confirm(`Delete all ${n === 1 ? 'entry' : `${n} entries`}? This can't be undone. Export first if you want a backup.`)) return
-    await deleteAllEntries()
+    if (!window.confirm(`Delete all ${n === 1 ? 'entry' : `${n} entries`}?`)) return
+    const ids = await deleteAllEntries()
     setStatus('')
+    setUndo({ ids, label: `Deleted ${ids.length === 1 ? '1 entry' : `${ids.length} entries`}` })
+  }
+
+  const onUndo = async () => {
+    if (!undo) return
+    await restoreEntries(undo.ids)
+    setUndo(null)
   }
 
   return (
-    <main className="mx-auto min-h-dvh max-w-[66ch] px-6 py-10">
+    <main className={`mx-auto min-h-dvh max-w-[66ch] px-6 pt-10 ${undo ? 'pb-28' : 'pb-10'}`}>
       <header className="text-muted mb-12 flex items-baseline justify-between">
         <Link to="/" className="group/underline hover:text-fg">
           <HoverUnderline>Back</HoverUnderline>
@@ -137,6 +149,19 @@ export function HistoryPage() {
         />
         {status && <p role="status">{status}</p>}
       </footer>
+
+      {undo && (
+        // Pinned to the bottom, so it is in reach wherever in the list the delete was.
+        <div
+          role="status"
+          className="bg-bg animate-rise-in fixed inset-x-0 bottom-0 mx-auto flex max-w-[66ch] items-baseline justify-between gap-6 px-6 py-6 text-sm"
+        >
+          <span className="text-muted min-w-0 truncate">{undo.label}</span>
+          <button type="button" onClick={() => void onUndo()} className="group/underline hover:text-muted shrink-0">
+            <HoverUnderline>Undo</HoverUnderline>
+          </button>
+        </div>
+      )}
     </main>
   )
 }

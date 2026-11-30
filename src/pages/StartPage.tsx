@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
-import { latestUnfinished } from '../db/entries'
+import { hasWriting, latestUnfinished, requestPersistence } from '../db/entries'
 import { FontSwitch } from '../components/FontSwitch'
 import { HoverUnderline } from '../components/HoverUnderline'
 import { ThemeToggle } from '../components/ThemeToggle'
@@ -32,6 +32,14 @@ export function StartPage() {
     navigate(`/write/${crypto.randomUUID()}?mode=free`, { state: { text } })
   }
   const start = (mode: EntryMode) => navigate(`/write/${crypto.randomUUID()}?mode=${mode}`)
+
+  // Coming back to the start with writing kept: ask the browser to keep it, before anyone starts a sentence.
+  useEffect(() => {
+    hasWriting().then(
+      (any) => void (any && requestPersistence()),
+      () => {},
+    )
+  }, [])
 
   useEffect(() => {
     if (!withMouse || barShown) return

@@ -1,6 +1,12 @@
 import { PROMPTS } from '../prompts/prompts'
 import {
+  deleteAllEntries,
   deleteEntry,
+  hasWriting,
+  PURGE_AFTER_MS,
+  purgeDeleted,
+  requestPersistence,
+  restoreEntries,
   discardIfEmpty,
   getEntry,
   latestUnfinished,
@@ -117,4 +123,51 @@ test('saving does not ask for persistent storage (no prompt mid-sentence)', asyn
   Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
   await saveEntry({ ...newDraft('free'), text: 'typing' })
   expect(persist).not.toHaveBeenCalled()
+})
+
+test('deleteAllEntries returns the ids, and restoreEntries brings them back', async () => {
+  await saveEntry({ ...newDraft('free', 1, 'a'), text: 'one' }, 10)
+  await saveEntry({ ...newDraft('free', 2, 'b'), text: 'two' }, 10)
+  await saveEntry({ ...newDraft('free', 3, 'c'), text: 'gone already' }, 10)
+  await deleteEntry('c', 15)
+  const ids = await deleteAllEntries(20)
+  expect(ids.sort()).toEqual(['a', 'b'])
+  expect(await listEntries()).toEqual([])
+  await restoreEntries([...ids, 'c-missing'], 30)
+  const back = await listEntries()
+  expect(back.map((e) => e.id).sort()).toEqual(['a', 'b'])
+  expect(back.every((e) => e.deletedAt === undefined && e.updatedAt === 30)).toBe(true)
+  expect((await getEntry('c'))?.deletedAt).toBe(15)
+})
+
+test('purgeDeleted wipes the text of entries deleted over 30 days ago, keeping the tombstone', async () => {
+  const day = 24 * 60 * 60 * 1000
+  const now = 100 * day
+  await saveEntry({ ...newDraft('free', 1, 'old'), text: 'old secret' }, 10)
+  await saveEntry({ ...newDraft('free', 1, 'recent'), text: 'recent' }, 10)
+  await saveEntry({ ...newDraft('free', 1, 'kept'), text: 'kept' }, 10)
+  await deleteEntry('old', now - PURGE_AFTER_MS - 1)
+  await deleteEntry('recent', now - PURGE_AFTER_MS + day)
+  expect(await purgeDeleted(now)).toBe(1)
+  expect(await getEntry('old')).toMatchObject({ text: '', deletedAt: now - PURGE_AFTER_MS - 1, updatedAt: now - PURGE_AFTER_MS - 1 })
+  expect((await getEntry('recent'))?.text).toBe('recent')
+  expect((await getEntry('kept'))?.text).toBe('kept')
+  expect(await purgeDeleted(now)).toBe(0)
+})
+
+test('requestPersistence asks the browser once per page load', async () => {
+  const persist = vi.fn().mockResolvedValue(true)
+  Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+  await requestPersistence()
+  await requestPersistence()
+  expect(persist).toHaveBeenCalledTimes(1)
+})
+
+test('hasWriting ignores blank and deleted entries', async () => {
+  expect(await hasWriting()).toBe(false)
+  await saveEntry({ ...newDraft('free', 1, 'a'), text: 'x' }, 10)
+  await deleteEntry('a', 20)
+  expect(await hasWriting()).toBe(false)
+  await saveEntry({ ...newDraft('free', 1, 'b'), text: 'y' }, 10)
+  expect(await hasWriting()).toBe(true)
 })
