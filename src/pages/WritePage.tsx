@@ -119,6 +119,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const textarea = useRef<HTMLTextAreaElement>(null)
   const caret = useRef<HTMLSpanElement>(null)
+  // Where the caret's line sat in the text at the last typewriter scroll, measured inside the text so scrolling
+  // never changes it. Typing along a line keeps it, so nothing scrolls: on a phone a scroll per keystroke fought
+  // iOS's own nudge to keep the caret in view, and the page jittered with every key.
+  const scrolledCaretTop = useRef<number | null>(null)
   const recentre = useRef<() => void>(null)
   // The selection the text had when the settings opened, given back when they close.
   const savedSelection = useRef({ start: 0, end: 0 })
@@ -384,7 +388,11 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       textareaRef={textarea}
       caretRef={caret}
       onCaretMove={(how) => {
-        if (centred && caret.current) scrollCaretToLine(caret.current, { ...how, line: typewriterLine })
+        const el = caret.current
+        if (!centred || !el) return
+        if (!how.instant && el.offsetTop === scrolledCaretTop.current) return
+        scrolledCaretTop.current = el.offsetTop
+        scrollCaretToLine(el, { ...how, line: typewriterLine })
       }}
       recentreRef={recentre}
     />
