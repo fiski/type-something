@@ -40,6 +40,18 @@ export function StartPage() {
     return () => window.removeEventListener('mousemove', show)
   }, [withMouse, barShown])
 
+  // On a desktop the box keeps focus whatever is clicked, so a stray click never stops the next key landing in it.
+  // Stopping the mousedown's default keeps focus where it is; the click itself still fires, so buttons and links work.
+  useEffect(() => {
+    if (!wide) return
+    const keepFocus = (e: MouseEvent) => {
+      if (e.target instanceof HTMLTextAreaElement) return
+      e.preventDefault()
+    }
+    window.addEventListener('mousedown', keepFocus)
+    return () => window.removeEventListener('mousedown', keepFocus)
+  }, [wide])
+
   return (
     <>
       {withMouse && (
