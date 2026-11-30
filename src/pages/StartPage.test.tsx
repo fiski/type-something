@@ -153,6 +153,19 @@ test('a blinking bar marks the focused box as ready, and goes when it loses focu
   await waitFor(() => expect(container.querySelector('.animate-caret-blink')).not.toBeInTheDocument())
 })
 
+test('on a desktop, a click anywhere else on the page leaves the box focused', async () => {
+  pretendDesktop()
+  renderAt()
+  const box = await screen.findByRole('textbox', { name: 'Just start typing something' })
+  expect(box).toHaveFocus()
+  await userEvent.click(document.body)
+  expect(box).toHaveFocus()
+  await userEvent.click(screen.getByRole('heading', { name: 'type something' }))
+  expect(box).toHaveFocus()
+  await userEvent.click(screen.getByRole('button', { name: /Switch to / }))
+  expect(box).toHaveFocus()
+})
+
 describe('on a desktop with a mouse', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', (media: string) => ({ matches: true, media, addEventListener() {}, removeEventListener() {} }))
