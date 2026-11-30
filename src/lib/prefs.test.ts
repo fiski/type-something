@@ -3,6 +3,9 @@ import {
   applyFont,
   dimUnit,
   getFont,
+  getTextSize,
+  resetTextSizeForTests,
+  setTextSize,
   getWritingPrefs,
   isCentred,
   resetFontForTests,
@@ -99,4 +102,18 @@ test('subscribers hear changes', () => {
   const { result } = renderHook(() => useWritingPrefs())
   act(() => result.current[1]({ focus: 'sentence' }))
   expect(result.current[0].focus).toBe('sentence')
+})
+
+test('text size defaults to 20, remembers a choice, and ignores sizes off the stops', () => {
+  expect(getTextSize()).toBe(20)
+  setTextSize(24)
+  resetTextSizeForTests()
+  expect(getTextSize()).toBe(24)
+  localStorage.setItem('ts.textSize', '19')
+  resetTextSizeForTests()
+  expect(getTextSize()).toBe(20)
+  localStorage.setItem('ts.textSize', 'big')
+  resetTextSizeForTests()
+  expect(getTextSize()).toBe(20)
+  resetTextSizeForTests()
 })

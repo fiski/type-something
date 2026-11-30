@@ -10,7 +10,7 @@ import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
-import { isCentred, useFont, useWritingPrefs } from '../lib/prefs'
+import { isCentred, useFont, useTextSize, useWritingPrefs } from '../lib/prefs'
 import { PHONE_TYPEWRITER_LINE, scrollCaretToLine, TYPEWRITER_LINE } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
@@ -109,6 +109,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const hideUntilMouse = useMediaQuery(MOUSE_QUERY) && wide
   const [prefs] = useWritingPrefs()
   const font = useFont()
+  const textSize = useTextSize()
   const centred = isCentred(prefs)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [promptMenuOpen, setPromptMenuOpen] = useState(false)
@@ -290,10 +291,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
 
   // Centred, the caret's line belongs on the typewriter line from the start, not after the first keystroke.
   // Again whenever the line can have moved without typing: focus turned on, another font, another layout.
-  // An on-screen keyboard opening or closing changes the visible area, so the line moves too.
+  // An on-screen keyboard opening or closing changes the visible area, so the line moves too. So does a new text size.
   useLayoutEffect(() => {
     if (!done && centred) recentre.current?.()
-  }, [done, wide, centred, font, keyboardHeight])
+  }, [done, wide, centred, font, textSize, keyboardHeight])
 
   const onInput = (text: string) => {
     session.current.timer.tick(Date.now())

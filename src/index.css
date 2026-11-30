@@ -112,6 +112,16 @@
   --font-text: "iA Writer Quattro", ui-sans-serif, sans-serif;
 }
 
+:root {
+  /* The writing text's size: the desktop's chosen size (set by applyTextSize), the default on a phone for now. */
+  --text-writing: 1.25rem;
+}
+@media (min-width: 40rem) {
+  :root {
+    --text-writing: var(--text-size-desktop, 1.25rem);
+  }
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-fg);

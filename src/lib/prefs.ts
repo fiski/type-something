@@ -178,3 +178,49 @@ export function useWritingPrefs(): [WritingPrefs, (patch: Partial<WritingPrefs>)
 export function resetWritingPrefsForTests(): void {
   writing = null
 }
+
+/** The writing text's size on a desktop, in px. Phones keep the default for now. */
+export const TEXT_SIZES = [14, 16, 18, 20, 22, 24, 26] as const
+export type TextSize = (typeof TEXT_SIZES)[number]
+/** The size the text had before it could be changed (text-xl). */
+export const DEFAULT_TEXT_SIZE: TextSize = 20
+
+const TEXT_SIZE_KEY = 'ts.textSize'
+let textSize: TextSize | null = null
+const textSizeListeners = new Set<() => void>()
+
+export function getTextSize(): TextSize {
+  if (!textSize) {
+    const stored = Number(readStored(TEXT_SIZE_KEY))
+    textSize = TEXT_SIZES.includes(stored as TextSize) ? (stored as TextSize) : DEFAULT_TEXT_SIZE
+  }
+  return textSize
+}
+
+export function setTextSize(next: TextSize): void {
+  textSize = next
+  try {
+    localStorage.setItem(TEXT_SIZE_KEY, String(next))
+  } catch {
+    // Storage unavailable: the choice lasts for this page only.
+  }
+  textSizeListeners.forEach((listener) => listener())
+}
+
+function subscribeTextSize(listener: () => void): () => void {
+  textSizeListeners.add(listener)
+  return () => textSizeListeners.delete(listener)
+}
+
+export function useTextSize(): TextSize {
+  return useSyncExternalStore(subscribeTextSize, getTextSize, () => DEFAULT_TEXT_SIZE)
+}
+
+export function resetTextSizeForTests(): void {
+  textSize = null
+}
+
+/** The CSS uses it only at desktop width (see --text-writing in index.css). */
+export function applyTextSize(size: TextSize): void {
+  document.documentElement.style.setProperty('--text-size-desktop', `${size / 16}rem`)
+}
