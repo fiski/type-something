@@ -15,11 +15,11 @@ describe('WritingSettings', () => {
     render(<WritingSettings />)
     const names = screen.getAllByRole('radio').map((r) => r.textContent?.replace('✓', '').trim())
     expect(names).toEqual(['Off', 'Typewriter', 'Sentence', 'Paragraph'])
-    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
-    await userEvent.click(screen.getByRole('radio', { name: 'Paragraph' }))
-    expect(getWritingPrefs().focus).toBe('paragraph')
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(screen.getByRole('radio', { name: 'Typewriter' }))
+    expect(getWritingPrefs().focus).toBe('typewriter')
+    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'false')
   })
 
   it('has one Focus choice: no separate typewriter switch, and the new hint', () => {
@@ -95,6 +95,6 @@ describe('WritingToggles', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
     expect(screen.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
-    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
   })
 })

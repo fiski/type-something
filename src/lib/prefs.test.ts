@@ -46,8 +46,8 @@ test('applyFont sets the data-font attribute', () => {
   expect(document.documentElement.dataset.font).toBe('quattro')
 })
 
-test('writing prefs default to typewriter', () => {
-  expect(getWritingPrefs()).toEqual({ focus: 'typewriter', lastFocus: 'typewriter' })
+test('writing prefs default to paragraph', () => {
+  expect(getWritingPrefs()).toEqual({ focus: 'paragraph', lastFocus: 'paragraph' })
 })
 
 test('writing prefs are remembered', () => {
@@ -69,7 +69,7 @@ test('turning focus off keeps the last kind', () => {
 test('unknown stored values fall back', () => {
   localStorage.setItem('ts.focus', 'loud')
   localStorage.setItem('ts.lastFocus', 'off')
-  expect(getWritingPrefs()).toEqual({ focus: 'typewriter', lastFocus: 'typewriter' })
+  expect(getWritingPrefs()).toEqual({ focus: 'paragraph', lastFocus: 'paragraph' })
 })
 
 test('blocked storage still toggles for this page', () => {
@@ -79,7 +79,7 @@ test('blocked storage still toggles for this page', () => {
   vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
     throw new Error('blocked')
   })
-  expect(getWritingPrefs().focus).toBe('typewriter')
+  expect(getWritingPrefs().focus).toBe('paragraph')
   expect(() => setWritingPrefs({ focus: 'off' })).not.toThrow()
   expect(getWritingPrefs().focus).toBe('off')
 })
