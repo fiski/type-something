@@ -505,3 +505,15 @@ test('on a desktop, the bar does not fade out from under an open Nudge me menu',
   expect(screen.getByRole('dialog', { name: 'Nudge options' })).toBeInTheDocument()
   expect(controls).toHaveAttribute('data-faded', 'false')
 })
+
+test.each([
+  ['phone', () => {}],
+  ['desktop', () => pretendDesktop()],
+])('on a %s, History beside Done saves the text and opens the history', async (_, setup) => {
+  setup()
+  renderAt(`/write/${ID}?mode=free`)
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Write' }), { target: { value: 'kept' } })
+  await userEvent.click(screen.getByRole('link', { name: 'History' }))
+  expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument()
+  await waitFor(async () => expect((await getEntry(ID))?.text).toBe('kept'))
+})
