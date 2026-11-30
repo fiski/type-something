@@ -195,3 +195,16 @@ test('on a phone, there is no top bar on the start screen', async () => {
   await screen.findByRole('heading', { name: 'type something' })
   expect(screen.queryByTestId('controls')).toBeNull()
 })
+
+test('with writing kept, the start page asks the browser to keep it; with none, it does not', async () => {
+  const persist = vi.fn().mockResolvedValue(true)
+  Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+  const first = render(<RouterProvider router={createMemoryRouter(routes, { initialEntries: ['/'] })} />)
+  await screen.findByRole('textbox', { name: 'Just type something' })
+  await new Promise((r) => setTimeout(r, 50))
+  expect(persist).not.toHaveBeenCalled()
+  first.unmount()
+  await saveEntry({ ...newDraft('free', 1, 'a'), text: 'kept' }, 1)
+  renderAt()
+  await waitFor(() => expect(persist).toHaveBeenCalledTimes(1))
+})

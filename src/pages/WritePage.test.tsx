@@ -479,14 +479,27 @@ test('if the database cannot be read, you can still type and are told it will no
   expect(screen.getByText("Couldn't save. Copy your text somewhere safe.")).toBeInTheDocument()
 })
 
-test('persistent storage is requested on Done, not while typing', async () => {
+test('persistent storage is requested on leaving after a save, not while typing', async () => {
+  const persist = vi.fn().mockResolvedValue(true)
+  Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  // Leaving before anything is saved: nothing to keep.
+  fireEvent(window, new Event('pagehide'))
+  await sleep(50)
+  expect(persist).not.toHaveBeenCalled()
+  await userEvent.type(box, 'words')
+  await waitFor(async () => expect((await getEntry(ID))?.text).toBe('words'), { timeout: 1500 })
+  expect(persist).not.toHaveBeenCalled()
+  fireEvent(window, new Event('pagehide'))
+  await waitFor(() => expect(persist).toHaveBeenCalledTimes(1))
+})
+
+test('persistent storage is requested on Done', async () => {
   const persist = vi.fn().mockResolvedValue(true)
   Object.defineProperty(navigator, 'storage', { value: { persist }, configurable: true })
   renderAt(`/write/${ID}?mode=free`)
   await userEvent.type(await screen.findByRole('textbox', { name: 'Write' }), 'words')
-  fireEvent(window, new Event('pagehide'))
-  await waitFor(async () => expect((await getEntry(ID))?.text).toBe('words'))
-  expect(persist).not.toHaveBeenCalled()
   await userEvent.click(screen.getByRole('button', { name: 'Done' }))
   await screen.findByText('You wrote 1 word in under a minute.')
   expect(persist).toHaveBeenCalled()

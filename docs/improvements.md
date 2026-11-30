@@ -1,0 +1,34 @@
+# Improvements
+
+Ideas from a review of the app on 2026-11-30, roughly in order of how much they matter.
+
+## Protecting people's writing
+
+- [x] **1. Undo instead of "This can't be undone."** Deleting only marks an entry as deleted, so the confirm
+      dialogs were wrong as well as extra friction. Deleting one entry now shows an Undo bar; Delete all still asks
+      first (a stray click shouldn't wipe everything) and can be undone too.
+- [x] **2. Deleted text is wiped after 30 days.** Deleted entries used to stay readable in browser storage forever.
+      On every app load, entries deleted more than 30 days ago have their text blanked. The rest of the record
+      (id, dates, prompt) is kept so a later sync can still tell other devices it was deleted.
+- [x] **3. Ask the browser to keep the data sooner.** Persistent storage was only requested after Done, so someone
+      who always closed the tab never got it, and Safari can clear site data after about 7 days unvisited. It is now
+      also requested when leaving the write page after a save, and on the start page when there is writing kept.
+      Never on a save while typing: Firefox answers with a permission prompt.
+
+## History page
+
+- [ ] **4. A read-only view of an entry.** Every entry opens in the editor, so rereading risks a stray keystroke,
+      and opening an entry already moves it up in the order.
+- [ ] **5. Search.** A plain substring filter, once there are a few dozen entries.
+- [ ] **6. Export as plain text or Markdown** as well as JSON: one `.md` per entry, or one long file.
+
+## Smaller polish
+
+- [ ] **7. Prompt of the day on the start screen.** In the spec's goals, but only reachable from the prompt menu.
+- [ ] **8. Optional word count while writing**, faint and fading with the other controls, so it doesn't become a goal.
+- [ ] **9. Import can overwrite newer edits.** Merge keeps whichever copy has the later `updatedAt`; a backup
+      from a device whose clock ran ahead wins without warning. Fix before sync reuses the same rule.
+
+## Bigger, already planned
+
+- [ ] **Sync between phone and desktop** (see the design spec's "Future: sync"). Do 2 and 9 first.

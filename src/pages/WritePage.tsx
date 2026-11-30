@@ -200,26 +200,35 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- on mount only
   }, [])
 
+  // Once something is saved, ask the browser to keep it (Safari can clear a site's data after 7 days unvisited).
+  // Asked on the way out, never on a save while typing: some browsers answer with a permission prompt.
+  const keepSaved = useCallback(() => {
+    if (known.current !== null) void requestPersistence()
+  }, [])
+
   // Save on leaving (tab hidden, window blurred, page closed, canvas unmounted); refresh on coming back.
   useEffect(() => {
     const onHide = () => void flush()
+    const onLeave = () => void flush().then(keepSaved)
     const onShow = () => void refresh()
-    const onVisibility = () => void (document.visibilityState === 'hidden' ? flush() : refresh())
-    window.addEventListener('pagehide', onHide)
+    const onVisibility = () => void (document.visibilityState === 'hidden' ? onLeave() : refresh())
+    window.addEventListener('pagehide', onLeave)
     window.addEventListener('blur', onHide)
     window.addEventListener('focus', onShow)
     window.addEventListener('pageshow', onShow)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
-      window.removeEventListener('pagehide', onHide)
+      window.removeEventListener('pagehide', onLeave)
       window.removeEventListener('blur', onHide)
       window.removeEventListener('focus', onShow)
       window.removeEventListener('pageshow', onShow)
       document.removeEventListener('visibilitychange', onVisibility)
       const id = entryRef.current.id
-      void flush().then(() => discardIfEmpty(id))
+      void flush()
+        .then(keepSaved)
+        .then(() => discardIfEmpty(id))
     }
-  }, [flush, refresh])
+  }, [flush, refresh, keepSaved])
 
   // Controls come back on mouse move.
   useEffect(() => {
@@ -307,7 +316,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     const elapsed = timer.elapsedMs()
     update({ activeMs: current.activeMs + elapsed, finishedAt: Date.now() })
     if (!(await flush())) return // the save-failed line is showing; stay on the canvas
-    // Asked here rather than on first save: some browsers show a permission prompt.
+    // Asked here rather than on a save while typing: some browsers show a permission prompt.
     void requestPersistence()
     setDone({ isNew, wordsAdded: Math.max(0, totalWords - startWords), totalWords, activeMs: elapsed })
   }
