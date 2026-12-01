@@ -8,6 +8,8 @@ import { joinSpace, leaveSpace } from '../sync/engine'
 import { getSyncKey, useSyncStatus } from '../sync/state'
 
 const POLL_MS = 3000
+const SYNCING = 'Syncing with your other devices.'
+const RAN_OUT = 'That code ran out. Make a new one.'
 const TOO_MANY = 'Too many tries. Wait a minute and try again.'
 
 /** 32 random bytes, base64url without padding. */
@@ -73,9 +75,23 @@ export function SyncPage() {
   const [message, setMessage] = useState('')
   const [input, setInput] = useState('')
   const [busy, setBusy] = useState(false)
-  const [now] = useState(Date.now)
+  const [now, setNow] = useState(Date.now)
+  const viewRef = useRef<HTMLDivElement>(null)
+  const firstView = useRef(true)
   const busyRef = useRef(false)
   const code = view.name === 'code' && !view.expired ? view.code : null
+
+  // "Last synced" moves on while the page stays open.
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+
+  // After an action swaps the view, focus goes to it (the forms focus their own field).
+  useEffect(() => {
+    if (firstView.current) firstView.current = false
+    else if (view.name !== 'word' && view.name !== 'enter') viewRef.current?.focus()
+  }, [view.name])
 
   // While a code is shown, ask the server whether it was used or ran out.
   useEffect(() => {
@@ -87,8 +103,13 @@ export function SyncPage() {
       codeStatus(current, code)
         .then((s) => {
           if (cancelled) return
-          if (s.claimed) setView({ name: 'home' })
-          else if (s.expired) setView({ name: 'code', code, expired: true })
+          if (s.claimed) {
+            setView({ name: 'home' })
+            setMessage(SYNCING)
+          } else if (s.expired) {
+            setView({ name: 'code', code, expired: true })
+            setMessage(RAN_OUT)
+          }
         })
         .catch(() => {})
     }, POLL_MS)
@@ -138,6 +159,8 @@ export function SyncPage() {
         const fresh = newKey()
         await createSpace(fresh, word)
         await joinSpace(fresh)
+        // The device syncs from here on, so a failed code request must not bring the setup word back.
+        setView({ name: 'home' })
         await showCode(fresh)
       },
       (err) => (err instanceof ApiError && err.status === 403 ? "That setup word isn't right." : failedLine(err)),
@@ -180,64 +203,62 @@ export function SyncPage() {
         <span className="w-10" aria-hidden />
       </header>
 
-      {home && !key && (
-        <>
-          <p>Not syncing.</p>
-          <p className="text-muted mt-1">Start on your phone, finish at your desk.</p>
-        </>
-      )}
-      {home && key && (
-        <>
-          <p>Syncing with your other devices.</p>
-          <p className="text-muted mt-1">
-            {failing
-              ? "Couldn't reach the server. Will try again."
-              : lastSyncedAt
-                ? `Last synced ${relativeTime(lastSyncedAt, now)}.`
-                : ''}
-          </p>
-        </>
-      )}
+      <div ref={viewRef} tabIndex={-1} className="outline-none">
+        {home && !key && (
+          <>
+            <p>Not syncing.</p>
+            <p className="text-muted mt-1">Start on your phone, finish at your desk.</p>
+          </>
+        )}
+        {home && key && (
+          <>
+            {message !== SYNCING && <p>{SYNCING}</p>}
+            <p className="text-muted mt-1">
+              {failing
+                ? "Couldn't reach the server. Will try again."
+                : lastSyncedAt
+                  ? `Last synced ${relativeTime(lastSyncedAt, Math.max(now, lastSyncedAt))}.`
+                  : ''}
+            </p>
+          </>
+        )}
 
-      {view.name === 'word' && (
-        <form onSubmit={onWord} className="flex items-baseline gap-6">
-          <div className="flex-1">
-            <Field label="Setup word" value={input} onChange={setInput} secret />
+        {view.name === 'word' && (
+          <form onSubmit={onWord} className="flex items-baseline gap-6">
+            <div className="flex-1">
+              <Field label="Setup word" value={input} onChange={setInput} secret />
+            </div>
+            <button type="submit" disabled={busy} className="group/underline hover:text-muted">
+              <HoverUnderline>Continue</HoverUnderline>
+            </button>
+          </form>
+        )}
+
+        {view.name === 'enter' && (
+          <form onSubmit={onCode} className="flex items-baseline gap-6">
+            <div className="flex-1">
+              <Field label="Code" value={input} onChange={setInput} />
+            </div>
+            <button type="submit" disabled={busy} className="group/underline hover:text-muted">
+              <HoverUnderline>Continue</HoverUnderline>
+            </button>
+          </form>
+        )}
+
+        {view.name === 'code' && !view.expired && (
+          <div>
+            <p className="text-muted">Type this on your other device:</p>
+            <p className="mt-6 font-mono text-4xl tracking-widest">{formatCode(view.code)}</p>
+            <p className="text-muted mt-3 text-sm">Valid for 10 minutes.</p>
           </div>
-          <button type="submit" disabled={busy} className="group/underline hover:text-muted">
-            <HoverUnderline>Continue</HoverUnderline>
-          </button>
-        </form>
-      )}
+        )}
 
-      {view.name === 'enter' && (
-        <form onSubmit={onCode} className="flex items-baseline gap-6">
-          <div className="flex-1">
-            <Field label="Code" value={input} onChange={setInput} />
-          </div>
-          <button type="submit" disabled={busy} className="group/underline hover:text-muted">
-            <HoverUnderline>Continue</HoverUnderline>
-          </button>
-        </form>
-      )}
+        {view.name === 'switch' && <p>This device will switch to the other device's sync. Your entries come along.</p>}
+      </div>
 
-      {view.name === 'code' && !view.expired && (
-        <div>
-          <p className="text-muted">Type this on your other device:</p>
-          <p className="mt-6 font-mono text-4xl tracking-widest">{formatCode(view.code)}</p>
-          <p className="text-muted mt-3 text-sm">Valid for 10 minutes.</p>
-        </div>
-      )}
-
-      {view.name === 'code' && view.expired && <p>That code ran out. Make a new one.</p>}
-
-      {view.name === 'switch' && <p>This device will switch to the other device's sync. Your entries come along.</p>}
-
-      {message && (
-        <p role="status" className="text-muted mt-6">
-          {message}
-        </p>
-      )}
+      <p role="status" className="text-muted mt-6 empty:hidden">
+        {message}
+      </p>
 
       <div className="text-muted mt-12 flex flex-wrap items-baseline gap-6">
         {home && (

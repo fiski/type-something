@@ -35,6 +35,7 @@ beforeEach(async () => {
   server = await fakeServer(KEY)
 })
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   vi.unstubAllGlobals()
   resetSyncForTests()
@@ -202,4 +203,60 @@ test('syncing shows when it last synced; failing shows the server line', async (
   expect(screen.getByText(/^Last synced just now\.$/)).toBeInTheDocument()
   act(() => markFailing())
   expect(await screen.findByText("Couldn't reach the server. Will try again.")).toBeInTheDocument()
+})
+
+test('a failed code request after the space exists leaves the device syncing, with no second space', async () => {
+  const user = userEvent.setup()
+  const real = fetch
+  let failed = false
+  const creates: string[] = []
+  vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url === '/api/space') creates.push(url)
+    if (url === '/api/pair' && init?.method === 'POST' && !failed) {
+      failed = true
+      return Promise.reject(new TypeError('Failed to fetch'))
+    }
+    return real(input, init)
+  })
+  renderSync()
+  await user.click(await screen.findByRole('button', { name: 'Sync with another device' }))
+  await user.type(screen.getByLabelText('Setup word'), 'test-secret{Enter}')
+  expect(await screen.findByText("Couldn't reach the server. Try again.")).toBeInTheDocument()
+  const key = getSyncKey()
+  expect(key).not.toBeNull()
+  expect(screen.queryByLabelText('Setup word')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Add another device' }))
+  expect(await screen.findByText(CODE)).toBeInTheDocument()
+  expect(creates).toHaveLength(1)
+  expect(getSyncKey()).toBe(key)
+})
+
+test('too many claim tries says to wait', async () => {
+  const user = userEvent.setup()
+  server.env.PAIR_LIMITER.limit = async () => ({ success: false })
+  renderSync()
+  await user.click(await screen.findByRole('button', { name: 'I have a code' }))
+  await user.type(screen.getByLabelText('Code'), 'AAA-AAA{Enter}')
+  expect(await screen.findByText('Too many tries. Wait a minute and try again.')).toBeInTheDocument()
+})
+
+test('leaving the page stops polling the code', async () => {
+  setSyncKey(KEY)
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'], shouldAdvanceTime: true })
+  const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+  const router = renderSync()
+  await user.click(await screen.findByRole('button', { name: 'Add another device' }))
+  await screen.findByText(CODE)
+  const polls = () => server.gets().filter((r) => r.url.includes('/api/pair/')).length
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3100)
+  })
+  const before = polls()
+  expect(before).toBeGreaterThan(0)
+  await act(() => router.navigate('/history'))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(10_000)
+  })
+  expect(polls()).toBe(before)
 })
