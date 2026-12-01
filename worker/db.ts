@@ -1,0 +1,110 @@
+// The server never interprets an entry beyond its id; data is stored as JSON text.
+export type EntryLike = { id: string }
+
+export type Change = { data: EntryLike; baseRev: number | null }
+export type PushResult =
+  | { id: string; status: 'ok'; rev: number }
+  | { id: string; status: 'conflict'; rev: number; data: EntryLike }
+
+let schemaReady: Promise<void> | undefined
+
+// Tables are created by the Worker itself, once per isolate, so there are no
+// migration files and no change to the build settings.
+export function ensureSchema(db: D1Database): Promise<void> {
+  schemaReady ??= db
+    .batch([
+      db.prepare(
+        'CREATE TABLE IF NOT EXISTS spaces (id TEXT PRIMARY KEY, nextRev INTEGER NOT NULL, createdAt INTEGER NOT NULL)',
+      ),
+      db.prepare(
+        'CREATE TABLE IF NOT EXISTS entries (spaceId TEXT, id TEXT, rev INTEGER NOT NULL, data TEXT NOT NULL, PRIMARY KEY (spaceId, id))',
+      ),
+      db.prepare('CREATE INDEX IF NOT EXISTS entriesByRev ON entries (spaceId, rev)'),
+      db.prepare(
+        'CREATE TABLE IF NOT EXISTS pairCodes (code TEXT PRIMARY KEY, spaceId TEXT, key TEXT, expiresAt INTEGER, claimedAt INTEGER)',
+      ),
+    ])
+    .then(() => undefined)
+    .catch((error) => {
+      // Let the next request try again instead of caching a failure.
+      schemaReady = undefined
+      throw error
+    })
+  return schemaReady
+}
+
+// Tests use a fresh database per test, so they need to forget the cached promise.
+export function resetSchemaCache() {
+  schemaReady = undefined
+}
+
+export async function spaceIdFromKey(key: string): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
+}
+
+export async function createSpace(db: D1Database, spaceId: string, now: number): Promise<void> {
+  await db
+    .prepare('INSERT OR IGNORE INTO spaces (id, nextRev, createdAt) VALUES (?1, 1, ?2)')
+    .bind(spaceId, now)
+    .run()
+}
+
+export async function spaceExists(db: D1Database, spaceId: string): Promise<boolean> {
+  const row = await db.prepare('SELECT id FROM spaces WHERE id = ?1').bind(spaceId).first()
+  return row !== null
+}
+
+// Bearer key -> space id, or null when the header is missing or the space is unknown.
+export async function authenticate(request: Request, db: D1Database): Promise<string | null> {
+  const match = /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')
+  if (!match) return null
+  const spaceId = await spaceIdFromKey(match[1])
+  return (await spaceExists(db, spaceId)) ? spaceId : null
+}
+
+export async function pull(db: D1Database, spaceId: string, since: number, limit: number) {
+  const { results } = await db
+    .prepare('SELECT rev, data FROM entries WHERE spaceId = ?1 AND rev > ?2 ORDER BY rev LIMIT ?3')
+    .bind(spaceId, since, limit + 1)
+    .all<{ rev: number; data: string }>()
+  const more = results.length > limit
+  const page = results.slice(0, limit)
+  const space = await db.prepare('SELECT nextRev FROM spaces WHERE id = ?1').bind(spaceId).first<{ nextRev: number }>()
+  // When paging, latestRev is where this page ends so the next pull continues from it.
+  const latestRev = more ? page[page.length - 1].rev : (space?.nextRev ?? 1) - 1
+  return {
+    entries: page.map((row) => ({ rev: row.rev, data: JSON.parse(row.data) as EntryLike })),
+    latestRev,
+    more,
+  }
+}
+
+// Compare-and-set: the write only lands when the stored rev is the one the client
+// built on (baseRev null means "new", which never matches an existing row).
+export async function pushChange(db: D1Database, spaceId: string, change: Change): Promise<PushResult> {
+  const id = change.data.id
+  const [insert] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO entries (spaceId, id, rev, data)
+         VALUES (?1, ?2, (SELECT nextRev FROM spaces WHERE id = ?1), ?3)
+         ON CONFLICT (spaceId, id) DO UPDATE SET rev = excluded.rev, data = excluded.data
+         WHERE entries.rev = ?4`,
+      )
+      .bind(spaceId, id, JSON.stringify(change.data), change.baseRev),
+    // Only burn a rev when the write landed.
+    db
+      .prepare(
+        `UPDATE spaces SET nextRev = nextRev + 1
+         WHERE id = ?1 AND changes() > 0`,
+      )
+      .bind(spaceId),
+  ])
+  const row = await db
+    .prepare('SELECT rev, data FROM entries WHERE spaceId = ?1 AND id = ?2')
+    .bind(spaceId, id)
+    .first<{ rev: number; data: string }>()
+  if (insert.meta.changes > 0 && row) return { id, status: 'ok', rev: row.rev }
+  return { id, status: 'conflict', rev: row?.rev ?? 0, data: JSON.parse(row?.data ?? 'null') as EntryLike }
+}
