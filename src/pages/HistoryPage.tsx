@@ -5,6 +5,7 @@ import { ImportError, exportAll, importFromText } from '../db/backup'
 import type { Entry } from '../db/db'
 import { deleteAllEntries, deleteEntry, listEntries, restoreEntries } from '../db/entries'
 import { dayLabel } from '../lib/dates'
+import { matches, snippet } from '../lib/search'
 import { countWords, firstLine } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
 
@@ -16,6 +17,10 @@ function groupByDay(entries: Entry[], now: number): [string, Entry[]][] {
   }
   return [...groups]
 }
+
+// The prompt only counts when it is shown, so a hidden prompt can't explain a match.
+const searchable = (entry: Entry) =>
+  entry.promptText && !entry.promptHidden ? `${entry.text}\n${entry.promptText}` : entry.text
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
@@ -36,6 +41,9 @@ export function HistoryPage() {
   // The last delete, until it is undone or another takes its place. Shown until they leave the page.
   const [undo, setUndo] = useState<{ ids: string[]; label: string } | null>(null)
   const [now] = useState(Date.now)
+  const [query, setQuery] = useState('')
+  const searching = query.trim() !== ''
+  const shown = entries?.filter((entry) => matches(searchable(entry), query))
   const fileInput = useRef<HTMLInputElement>(null)
 
   const onImport = async (file: File | undefined) => {
@@ -92,36 +100,56 @@ export function HistoryPage() {
         </p>
       )}
 
-      {entries &&
-        groupByDay(entries, now).map(([label, group]) => (
+      {entries && entries.length > 0 && (
+        <input
+          type="search"
+          aria-label="Search"
+          placeholder="Search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+          className="placeholder:text-muted border-muted/40 focus:border-fg mb-12 w-full border-b bg-transparent pb-2 outline-none"
+        />
+      )}
+
+      {searching && shown?.length === 0 && <p className="text-muted">Nothing matches "{query.trim()}".</p>}
+
+      {shown &&
+        groupByDay(shown, now).map(([label, group]) => (
           <section key={label} className="mb-12">
             <h2 className="text-muted mb-4 text-sm">{label}</h2>
             <ul className="flex flex-col gap-6">
-              {group.map((entry) => (
-                <li key={entry.id} className="group flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <Link to={`/read/${entry.id}`} className="group/underline block truncate hover:opacity-60">
-                      <HoverUnderline>{firstLine(entry.text) || '…'}</HoverUnderline>
-                    </Link>
-                    <p className="text-muted mt-1 text-sm">
-                      <span>{plural(countWords(entry.text), 'word')}</span>
-                      {entry.promptText && !entry.promptHidden && (
-                        <>
-                          {' · '}
-                          <span>{entry.promptText}</span>
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void onDelete(entry)}
-                    className="group/underline text-muted hover:text-fg shrink-0 text-sm opacity-60 group-hover:opacity-100"
-                  >
-                    <HoverUnderline>Delete</HoverUnderline>
-                  </button>
-                </li>
-              ))}
+              {group.map((entry) => {
+                const title = firstLine(entry.text) || '…'
+                // Show where the match is when the title doesn't already.
+                const excerpt = searching && !matches(title, query) ? snippet(entry.text, query) : null
+                return (
+                  <li key={entry.id} className="group flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <Link to={`/read/${entry.id}`} className="group/underline block truncate hover:opacity-60">
+                        <HoverUnderline>{title}</HoverUnderline>
+                      </Link>
+                      {excerpt && <p className="text-muted mt-1 truncate text-sm">{excerpt}</p>}
+                      <p className="text-muted mt-1 text-sm">
+                        <span>{plural(countWords(entry.text), 'word')}</span>
+                        {entry.promptText && !entry.promptHidden && (
+                          <>
+                            {' · '}
+                            <span>{entry.promptText}</span>
+                          </>
+                        )}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void onDelete(entry)}
+                      className="group/underline text-muted hover:text-fg shrink-0 text-sm opacity-60 group-hover:opacity-100"
+                    >
+                      <HoverUnderline>Delete</HoverUnderline>
+                    </button>
+                  </li>
+                )
+              })}
             </ul>
           </section>
         ))}

@@ -125,6 +125,44 @@ test('Import of a bad file explains and changes nothing', async () => {
   expect(await listEntries()).toHaveLength(1)
 })
 
+test('search filters entries by their text or visible prompt, ignoring case', async () => {
+  await add('a', 'walk by the river', new Date(2026, 10, 27, 8))
+  await add('b', 'coffee notes\nthe River was high today', new Date(2026, 10, 26, 8))
+  await add('c', 'unrelated', new Date(2026, 10, 25, 8), {
+    mode: 'prompted', promptId: 'p', promptText: 'Describe a river', promptHidden: false,
+  })
+  await add('d', 'secret', new Date(2026, 10, 24, 8), { promptId: 'q', promptText: 'A river, hidden', promptHidden: true })
+  renderHistory()
+  await screen.findByText('walk by the river')
+  await userEvent.type(screen.getByRole('searchbox', { name: 'Search' }), 'RIVER')
+  expect(screen.getByText('walk by the river')).toBeInTheDocument()
+  expect(screen.getByText('coffee notes')).toBeInTheDocument()
+  expect(screen.getByText('unrelated')).toBeInTheDocument()
+  expect(screen.queryByText('secret')).not.toBeInTheDocument()
+  // A match below the first line shows where it is.
+  expect(screen.getByText(/the River was high today/)).toBeInTheDocument()
+  expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(3)
+})
+
+test('search with no matches says so, and Escape clears it', async () => {
+  await add('a', 'hello', new Date(2026, 10, 27, 8))
+  renderHistory()
+  await screen.findByText('hello')
+  const box = screen.getByRole('searchbox', { name: 'Search' })
+  await userEvent.type(box, 'zebra')
+  expect(screen.queryByText('hello')).not.toBeInTheDocument()
+  expect(screen.getByText('Nothing matches "zebra".')).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(box).toHaveValue('')
+  expect(screen.getByText('hello')).toBeInTheDocument()
+})
+
+test('no search box until there is something to search', async () => {
+  renderHistory()
+  await screen.findByText('Nothing here yet.')
+  expect(screen.queryByRole('searchbox')).not.toBeInTheDocument()
+})
+
 test('empty state invites you to start', async () => {
   renderHistory()
   expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument()
