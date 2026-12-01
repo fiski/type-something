@@ -5,7 +5,8 @@ import worker from './index.ts'
 import { testEnv } from './testing/fakeD1.ts'
 import type { Env } from './env.ts'
 
-const KEY = 'key-one'
+// A real key's shape: 32 bytes, base64url, no padding (43 characters).
+const KEY = 'a'.repeat(42) + 'Q'
 const CODE_RE = /^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{3}-[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{3}$/
 let env: Env
 let now = 1_000_000
@@ -44,6 +45,29 @@ describe('spaces', () => {
     expect((await space(' test-secret')).status).toBe(403)
     expect((await space('test-secret ')).status).toBe(403)
     expect((await space(undefined)).status).toBe(403)
+  })
+
+  it('an empty setup word is refused', async () => {
+    expect((await space('')).status).toBe(403)
+  })
+
+  it('no setup secret configured → nobody can make a space, not even with an empty word', async () => {
+    resetSchemaCache()
+    env = testEnv({ SYNC_SETUP_SECRET: undefined as unknown as string })
+    await ensureSchema(env.SYNC_DB)
+    expect((await space('')).status).toBe(503)
+    expect((await space('anything')).status).toBe(503)
+    resetSchemaCache()
+    env = testEnv({ SYNC_SETUP_SECRET: '' })
+    await ensureSchema(env.SYNC_DB)
+    expect((await space('')).status).toBe(503)
+  })
+
+  it('a bearer that is not a 32-byte base64url key → 400', async () => {
+    expect((await space('test-secret', 'short')).status).toBe(400)
+    expect((await space('test-secret', 'a'.repeat(44))).status).toBe(400)
+    expect((await space('test-secret', 'a'.repeat(42) + '+')).status).toBe(400)
+    expect((await space('test-secret', 'a'.repeat(42) + '=')).status).toBe(400)
   })
 
   it('limiter says no → 429 on claim and on space', async () => {
@@ -90,8 +114,9 @@ describe('pairing', () => {
   it("status needs the bearer of the code's space", async () => {
     const { code } = await newCode()
     expect((await status(code, null)).status).toBe(401)
-    await space('test-secret', 'other')
-    expect((await status(code, 'other')).status).toBe(404)
+    const other = 'b'.repeat(43)
+    await space('test-secret', other)
+    expect((await status(code, other)).status).toBe(404)
   })
 
   it('claim accepts "k7mq4p" for K7M-Q4P', async () => {

@@ -100,13 +100,20 @@ async function readBody(request: Request): Promise<Record<string, unknown>> {
   }
 }
 
+// What the app makes: 32 random bytes, base64url without padding.
+const KEY_FORMAT = /^[A-Za-z0-9_-]{43}$/
+
 async function handleSpace(request: Request, env: Env): Promise<Response> {
   if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
+  // No secret configured must not mean an empty word gets in: nobody can make a space until one is set.
+  if (!env.SYNC_SETUP_SECRET) return json({ error: 'not configured' }, 503)
   if (await rateLimited(request, env)) return json({ error: 'rate limited' }, 429)
   const key = bearer(request)
   if (!key) return json({ error: 'unauthorized' }, 401)
+  // A short or odd key would make a space anyone could guess their way into.
+  if (!KEY_FORMAT.test(key)) return json({ error: 'bad request' }, 400)
   const { setupWord } = await readBody(request)
-  if (typeof setupWord !== 'string' || !sameWord(setupWord, env.SYNC_SETUP_SECRET)) {
+  if (typeof setupWord !== 'string' || setupWord === '' || !sameWord(setupWord, env.SYNC_SETUP_SECRET)) {
     return json({ error: 'forbidden' }, 403)
   }
   await ensureSchema(env.SYNC_DB)
