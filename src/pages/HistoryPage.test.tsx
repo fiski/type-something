@@ -67,19 +67,37 @@ test('delete tombstones the entry without asking, and Undo brings it back', asyn
   expect(screen.queryByRole('button', { name: 'Undo' })).not.toBeInTheDocument()
 })
 
-test('Export all downloads a dated JSON file', async () => {
-  await add('a', 'hello', new Date(2026, 10, 27, 8))
-  const createObjectURL = vi.fn(() => 'blob:x')
-  Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() })
-  let downloaded = ''
+function captureDownloads() {
+  const blobs: Blob[] = []
+  Object.assign(URL, { createObjectURL: vi.fn((b: Blob) => (blobs.push(b), 'blob:x')), revokeObjectURL: vi.fn() })
+  const names: string[] = []
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
-    downloaded = this.download
+    names.push(this.download)
   })
+  return { names, blobs }
+}
+
+test('Export JSON downloads a dated backup file', async () => {
+  await add('a', 'hello', new Date(2026, 10, 27, 8))
+  const { names, blobs } = captureDownloads()
   renderHistory()
   await screen.findByText('hello')
-  await userEvent.click(screen.getByRole('button', { name: 'Export all' }))
-  await waitFor(() => expect(downloaded).toBe('type-something-2026-11-27.json'))
-  expect(createObjectURL).toHaveBeenCalledWith(expect.any(Blob))
+  await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }))
+  await waitFor(() => expect(names).toEqual(['type-something-2026-11-27.json']))
+  expect(JSON.parse(await blobs[0].text()).entries).toHaveLength(1)
+})
+
+test('Export Markdown downloads every entry in one readable file', async () => {
+  await add('a', 'older', new Date(2026, 10, 26, 8))
+  await add('b', 'newer', new Date(2026, 10, 27, 8))
+  const { names, blobs } = captureDownloads()
+  renderHistory()
+  await screen.findByText('newer')
+  await userEvent.click(screen.getByRole('button', { name: 'Export Markdown' }))
+  await waitFor(() => expect(names).toEqual(['type-something-2026-11-27.md']))
+  const md = await blobs[0].text()
+  expect(md.indexOf('older')).toBeLessThan(md.indexOf('newer'))
+  expect(md).toContain('## Fri 27 Nov 2026, 08:00')
 })
 
 test('Delete all asks first, then tombstones every entry', async () => {

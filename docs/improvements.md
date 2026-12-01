@@ -25,7 +25,9 @@ Ideas from a review of the app on 2026-11-30, roughly in order of how much they 
 - [x] **5. Search.** A box at the top of History filters by a plain case-insensitive substring of the text or
       the visible prompt (never a hidden one). When the match is below the first line, the row shows it in context.
       Escape clears it.
-- [ ] **6. Export as plain text or Markdown** as well as JSON: one `.md` per entry, or one long file.
+- [x] **6. Export as Markdown** as well as JSON. History has Export JSON (the backup Import reads) and Export
+      Markdown (every entry in one file, oldest first, dated headings). The read view's Download saves one entry
+      as its own `.md`. A hidden prompt stays out of both, as on the read view.
 
 ## Smaller polish
 

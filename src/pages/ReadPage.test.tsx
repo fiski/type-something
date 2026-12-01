@@ -67,3 +67,18 @@ test.each([
   const router = renderAt('/read/gone')
   await waitFor(() => expect(router.state.location.pathname).toBe('/history'))
 })
+
+test('Download saves this entry as its own Markdown file', async () => {
+  await saveEntry({ ...newDraft('free', new Date(2026, 10, 26, 9, 5).getTime(), 'a'), text: 'Rain all day' }, 1)
+  const blobs: Blob[] = []
+  Object.assign(URL, { createObjectURL: vi.fn((b: Blob) => (blobs.push(b), 'blob:x')), revokeObjectURL: vi.fn() })
+  let name = ''
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+    name = this.download
+  })
+  renderAt('/read/a')
+  await userEvent.click(await screen.findByRole('button', { name: 'Download' }))
+  expect(name).toBe('2026-11-26-rain-all-day.md')
+  expect(await blobs[0].text()).toBe('# Thu 26 Nov 2026, 09:05\n\nRain all day\n')
+  click.mockRestore()
+})
