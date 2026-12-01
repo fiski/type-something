@@ -134,6 +134,19 @@ test('Import reads a backup file and reports the count', async () => {
   expect(await screen.findByText('imported one')).toBeInTheDocument()
 })
 
+test('Import says when it kept both versions of an entry', async () => {
+  await add('a', 'written here', new Date(2026, 10, 27, 8))
+  const file = buildExport([{ ...newDraft('free', new Date(2026, 10, 27, 7).getTime(), 'a'), text: 'written there', updatedAt: NOW.getTime() }])
+  renderHistory()
+  await screen.findByText('written here')
+  await userEvent.upload(screen.getByLabelText('Import file'), new File([JSON.stringify(file)], 'b.json', { type: 'application/json' }))
+  expect(await screen.findByRole('status')).toHaveTextContent(
+    'Imported 1 entry. It had changed here too, so both versions are kept.',
+  )
+  expect(await screen.findByText('written there')).toBeInTheDocument()
+  expect(screen.getByText('written here')).toBeInTheDocument()
+})
+
 test('Import of a bad file explains and changes nothing', async () => {
   await add('a', 'mine', new Date(2026, 10, 27, 8))
   renderHistory()

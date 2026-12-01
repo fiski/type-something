@@ -37,8 +37,11 @@ Ideas from a review of the app on 2026-11-30, roughly in order of how much they 
 - [x] **8. Optional word count while writing**, faint and fading with the other controls, so it doesn't become a goal.
       Off by default. Aa has a "Show word count" switch; when on, "N words" sits in the controls bar (beside
       History on a phone, before the prompt controls on a desktop) and fades with them while typing.
-- [ ] **9. Import can overwrite newer edits.** Merge keeps whichever copy has the later `updatedAt`; a backup
-      from a device whose clock ran ahead wins without warning. Fix before sync reuses the same rule.
+- [x] **9. Import can overwrite newer edits.** Merge kept whichever copy had the later `updatedAt`, so a backup
+      from a device whose clock ran ahead won without warning. Now a newer copy replaces ours only if it loses
+      nothing (the same text, or ours with more written after it). Otherwise both are kept, the backup's as a separate
+      entry, and the import message says so. Importing the same file again adds nothing. Sync still needs its own
+      rule: this one can't tell "they edited it there" from "the clock was wrong".
 
 ## Bigger, already planned
 
