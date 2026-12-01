@@ -46,9 +46,10 @@ async function takeRemote(remote: Entry, rev: number): Promise<void> {
  * Applies one server copy (pulled, or handed back by a conflicting push). Runs inside a transaction over entries and
  * syncState, so an editor save cannot land between reading the local row and deciding what to do with it.
  * Never drops text: when the local row has unsent changes, `resolve` decides, and its only overwrite is of text the
- * remote already contains. Adds the id of every local row written to `changed`.
+ * remote already contains. Adds the id of every local row written to `changed`, and notes where this device's text
+ * went when both are kept.
  */
-async function applyRemote(remote: Entry, rev: number, changed: Set<string>): Promise<void> {
+async function applyRemote(remote: Entry, rev: number, changed: Changed): Promise<void> {
   const state = await db.syncState.get(remote.id)
   // Our own push coming back, or something older than what we have.
   if (state && state.rev >= rev) return
@@ -80,13 +81,13 @@ async function applyRemote(remote: Entry, rev: number, changed: Set<string>): Pr
   }
   if (!local || !isUnsynced(local, state)) {
     await takeRemote(remote, rev)
-    changed.add(remote.id)
+    changed.ids.add(remote.id)
     return
   }
   const resolution = resolve(local, remote)
   if (resolution.kind === 'take-remote') {
     await takeRemote(remote, rev)
-    changed.add(remote.id)
+    changed.ids.add(remote.id)
   } else if (resolution.kind === 'keep-local') {
     // Build on the server's rev, but keep the old fingerprint so the local copy is still sent (with baseRev rev).
     await db.syncState.put({ id: remote.id, rev, fp: state?.fp ?? '' })
@@ -94,10 +95,15 @@ async function applyRemote(remote: Entry, rev: number, changed: Set<string>): Pr
     // The server's copy takes the id; this device's text carries on as a new entry, sent as new next time.
     await takeRemote(remote, rev)
     await db.entries.put({ ...resolution.copy, updatedAt: Date.now() })
-    changed.add(remote.id)
-    changed.add(resolution.copy.id)
+    changed.ids.add(remote.id)
+    changed.ids.add(resolution.copy.id)
+    // An editor open on this id follows the text to its new one, rather than showing the other device's.
+    changed.moved[remote.id] = resolution.copy.id
   }
 }
+
+/** What a round wrote locally: every id it changed, and where keep-both moved this device's text (old id → new). */
+type Changed = { ids: Set<string>; moved: Record<string, string> }
 
 /** Entries the server hasn't got, most recently changed first (what matters most if only some can go). */
 async function unsyncedChanges(): Promise<api.Change[]> {
@@ -118,7 +124,7 @@ function ensureKey(key: string): void {
   if (getSyncKey() !== key) throw new KeyChanged()
 }
 
-async function pullAll(key: string, changed: Set<string>): Promise<void> {
+async function pullAll(key: string, changed: Changed): Promise<void> {
   let since = (await db.syncMeta.get('lastRev'))?.value ?? 0
   for (;;) {
     const page = await api.pull(key, since)
@@ -134,7 +140,7 @@ async function pullAll(key: string, changed: Set<string>): Promise<void> {
   }
 }
 
-async function pushAll(key: string, changed: Set<string>): Promise<void> {
+async function pushAll(key: string, changed: Changed): Promise<void> {
   const pending = await unsyncedChanges()
   for (let i = 0; i < pending.length; i += api.PUSH_LIMIT) {
     const chunk = pending.slice(i, i + api.PUSH_LIMIT)
@@ -168,7 +174,7 @@ async function pushAll(key: string, changed: Set<string>): Promise<void> {
 async function round(): Promise<void> {
   const key = getSyncKey()
   if (!key) return
-  const changed = new Set<string>()
+  const changed: Changed = { ids: new Set(), moved: {} }
   try {
     await pullAll(key, changed)
     await pushAll(key, changed)
@@ -176,7 +182,9 @@ async function round(): Promise<void> {
   } catch (error) {
     if (!(error instanceof KeyChanged) && getSyncKey() === key) markFailing()
   }
-  if (changed.size > 0) window.dispatchEvent(new CustomEvent('ts:synced', { detail: { ids: [...changed] } }))
+  if (changed.ids.size > 0) {
+    window.dispatchEvent(new CustomEvent('ts:synced', { detail: { ids: [...changed.ids], moved: changed.moved } }))
+  }
 }
 
 let running: Promise<void> | null = null

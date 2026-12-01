@@ -137,6 +137,14 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const known = useRef<number | null>(openedAsNew ? null : initial.updatedAt)
 
   const saveQueue = useRef<Promise<boolean>>(Promise.resolve(true))
+  // A refresh or a move that finishes after the editor has gone must not navigate or set state.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+    }
+  }, [])
 
   /**
    * Saves pending changes. Saves run one after another so each sees the version the previous one wrote.
@@ -182,17 +190,46 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     return saveQueue.current.then(() => undefined)
   }, [])
 
+  // Never rejects: a step that threw would leave the queue rejected, and every later save would be skipped.
   async function refreshNow(): Promise<boolean> {
-    if (dirty.current || known.current === null) return true
-    const fresh = await getEntry(entryRef.current.id).catch(() => undefined)
-    if (!fresh || dirty.current) return true
-    if (fresh.deletedAt !== undefined) {
-      navigateRef.current('/', { replace: true })
-    } else if (fresh.updatedAt > known.current) {
-      entryRef.current = fresh
-      known.current = fresh.updatedAt
-      setEntry(fresh)
-      session.current = { isNew: false, startWords: countWords(fresh.text), timer: createActiveTimer() }
+    try {
+      if (dirty.current || known.current === null) return true
+      const fresh = await getEntry(entryRef.current.id)
+      if (!fresh || dirty.current || !mounted.current) return true
+      if (fresh.deletedAt !== undefined) {
+        navigateRef.current('/', { replace: true })
+      } else if (fresh.updatedAt > known.current) {
+        entryRef.current = fresh
+        known.current = fresh.updatedAt
+        setEntry(fresh)
+        session.current = { isNew: false, startWords: countWords(fresh.text), timer: createActiveTimer() }
+      }
+    } catch {
+      // Couldn't read it: the text on screen stays as it is.
+    }
+    return true
+  }
+
+  // A sync round kept both texts: the other device's took this id, and this device's carries on under a new one.
+  // The editor goes with this device's text, so what they were writing stays on screen. Queued like a save.
+  const follow = useCallback((moved: Record<string, string>): Promise<void> => {
+    saveQueue.current = saveQueue.current.then(() => followNow(moved))
+    return saveQueue.current.then(() => undefined)
+  }, [])
+
+  async function followNow(moved: Record<string, string>): Promise<boolean> {
+    try {
+      const to = moved[entryRef.current.id]
+      if (!to || !mounted.current) return true
+      const copy = await getEntry(to)
+      if (!copy || !mounted.current) return true
+      // Typing since the round read the entry goes with it, saved into the copy before the editor reopens there.
+      entryRef.current = dirty.current ? { ...entryRef.current, id: to } : copy
+      known.current = copy.updatedAt
+      if (!(await saveNow())) return false
+      if (mounted.current) navigateRef.current(`/write/${to}`, { replace: true })
+    } catch {
+      // Couldn't read the copy: stay put. Nothing is lost, it is all in the database.
     }
     return true
   }
@@ -226,10 +263,12 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     const onLeave = () => void flush().then(keepSaved)
     const onShow = () => void refresh()
     const onVisibility = () => void (document.visibilityState === 'hidden' ? onLeave() : refresh())
-    // A sync round wrote entries here: pick up the open one if it is among them (refresh skips unsaved typing).
+    // A sync round wrote entries here: follow the open one if its text moved, otherwise pick it up if it is among
+    // them (refresh skips unsaved typing).
     const onSynced = (e: Event) => {
-      const ids = (e as CustomEvent<{ ids?: string[] }>).detail?.ids
-      if (ids?.includes(entryRef.current.id)) void refresh()
+      const detail = (e as CustomEvent<{ ids?: string[]; moved?: Record<string, string> }>).detail
+      if (detail?.moved?.[entryRef.current.id]) void follow(detail.moved)
+      else if (detail?.ids?.includes(entryRef.current.id)) void refresh()
     }
     window.addEventListener('ts:synced', onSynced)
     window.addEventListener('pagehide', onLeave)
@@ -249,7 +288,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
         .then(keepSaved)
         .then(() => discardIfEmpty(id))
     }
-  }, [flush, refresh, keepSaved])
+  }, [flush, refresh, follow, keepSaved])
 
   // Controls come back on mouse move.
   useEffect(() => {

@@ -607,4 +607,55 @@ describe('synced changes', () => {
     expect(await texts()).toContain('from phone')
     vi.restoreAllMocks()
   })
+
+  const COPY = '99999999-2222-4333-8444-555555555555'
+  // What a keep-both round leaves: the other device's text under the id, this device's under a new one.
+  async function keepBoth(mine: string) {
+    const now = Date.now() + 1
+    await db.entries.put({ ...newDraft('free', 1, ID), text: 'their words', updatedAt: now })
+    await db.entries.put({ ...newDraft('free', 1, COPY), text: mine, updatedAt: now })
+    window.dispatchEvent(new CustomEvent('ts:synced', { detail: { ids: [ID, COPY], moved: { [ID]: COPY } } }))
+  }
+
+  test("when a round keeps both, the editor follows this device's text to its new id", async () => {
+    await db.entries.put({ ...newDraft('free', 1, ID), text: 'my words', updatedAt: Date.now() - 10_000 })
+    const { router } = renderAt(`/write/${ID}`)
+    await screen.findByDisplayValue('my words')
+    await keepBoth('my words')
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/write/${COPY}`))
+    expect(await screen.findByRole('textbox', { name: 'Write' })).toHaveValue('my words')
+    await sleep(50)
+    expect(screen.getByRole('textbox', { name: 'Write' })).toHaveValue('my words')
+    expect((await db.entries.toArray()).map((e) => e.text).sort()).toEqual(['my words', 'their words'])
+  })
+
+  test('when a round keeps both, typing since then goes with the text to its new id', async () => {
+    await db.entries.put({ ...newDraft('free', 1, ID), text: 'my words', updatedAt: Date.now() - 10_000 })
+    const { router } = renderAt(`/write/${ID}`)
+    const box = await screen.findByDisplayValue('my words')
+    fireEvent.change(box, { target: { value: 'my words and more' } })
+    await keepBoth('my words')
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/write/${COPY}`))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Write' })).toHaveValue('my words and more'))
+    fireEvent(window, new Event('pagehide'))
+    await waitFor(async () =>
+      expect((await db.entries.toArray()).map((e) => e.text).sort()).toEqual(['my words and more', 'their words']),
+    )
+    expect((await getEntry(ID))!.text).toBe('their words')
+  })
+})
+
+test('a refresh that throws does not stop later saves', async () => {
+  await db.entries.put({ ...newDraft('free', 1, ID), text: 'start', updatedAt: 1 })
+  renderAt(`/write/${ID}`)
+  const box = await screen.findByDisplayValue('start')
+  const get = vi.spyOn(db.entries, 'get').mockImplementationOnce(() => {
+    throw new Error('boom')
+  })
+  fireEvent.focus(window)
+  await sleep(10)
+  get.mockRestore()
+  fireEvent.change(box, { target: { value: 'start and more' } })
+  fireEvent(window, new Event('pagehide'))
+  await waitFor(async () => expect((await getEntry(ID))!.text).toBe('start and more'))
 })

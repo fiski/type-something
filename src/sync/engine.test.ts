@@ -67,6 +67,24 @@ describe('sync engine', () => {
     expect(server.posts()).toHaveLength(1)
   })
 
+  it("a round that keeps both says where this device's text moved", async () => {
+    setSyncKey(KEY)
+    const [first] = await server.phone.push([{ data: entry('a', 'hello'), baseRev: null }])
+    await syncNow()
+    await server.phone.push([{ data: entry('a', 'hello from the phone'), baseRev: first.rev }])
+    await saveEntry({ ...(await db.entries.get('a'))!, text: 'hello from the desk' })
+    const moved: Record<string, string>[] = []
+    const onSynced = (e: Event) => moved.push((e as CustomEvent<{ moved: Record<string, string> }>).detail.moved)
+    window.addEventListener('ts:synced', onSynced)
+    try {
+      await syncNow()
+    } finally {
+      window.removeEventListener('ts:synced', onSynced)
+    }
+    const copy = (await listEntries()).find((e) => e.text === 'hello from the desk')!
+    expect(moved).toEqual([{ a: copy.id }])
+  })
+
   it('both edit one entry before syncing → both texts end up on both sides, one under a new id', async () => {
     setSyncKey(KEY)
     const [first] = await server.phone.push([{ data: entry('a', 'hello'), baseRev: null }])
