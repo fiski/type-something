@@ -1,4 +1,17 @@
-import { authenticate, ensureSchema, pull, pushChange, type Change, type PushResult } from './db.ts'
+import {
+  authenticate,
+  claimPairCode,
+  createPairCode,
+  createSpace,
+  ensureSchema,
+  normalizeCode,
+  pairStatus,
+  pull,
+  pushChange,
+  spaceIdFromKey,
+  type Change,
+  type PushResult,
+} from './db.ts'
 import type { Env } from './env.ts'
 
 const MAX_PULL = 200
@@ -50,10 +63,86 @@ async function handleSync(request: Request, env: Env): Promise<Response> {
   return json({ error: 'method not allowed' }, 405)
 }
 
+const now = (env: Env) => (env.NOW ?? Date.now)()
+
+function bearer(request: Request): string | null {
+  return /^Bearer (.+)$/.exec(request.headers.get('Authorization') ?? '')?.[1] ?? null
+}
+
+async function rateLimited(request: Request, env: Env): Promise<boolean> {
+  const key = request.headers.get('cf-connecting-ip') ?? 'unknown'
+  return !(await env.PAIR_LIMITER.limit({ key })).success
+}
+
+// Equal-length UTF-8 compare that does not exit early. A length mismatch is just false.
+function sameWord(a: string, b: string): boolean {
+  const x = new TextEncoder().encode(a)
+  const y = new TextEncoder().encode(b)
+  if (x.byteLength !== y.byteLength) return false
+  const native = (
+    crypto.subtle as {
+      timingSafeEqual?: (a: BufferSource, b: BufferSource) => boolean
+    }
+  ).timingSafeEqual
+  if (native) return native.call(crypto.subtle, x, y)
+  let diff = 0
+  for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i]
+  return diff === 0
+}
+
+async function readBody(request: Request): Promise<Record<string, unknown>> {
+  try {
+    const body = await request.json()
+    return typeof body === 'object' && body !== null ? (body as Record<string, unknown>) : {}
+  } catch {
+    return {}
+  }
+}
+
+async function handleSpace(request: Request, env: Env): Promise<Response> {
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
+  if (await rateLimited(request, env)) return json({ error: 'rate limited' }, 429)
+  const key = bearer(request)
+  if (!key) return json({ error: 'unauthorized' }, 401)
+  const { setupWord } = await readBody(request)
+  if (typeof setupWord !== 'string' || !sameWord(setupWord, env.SYNC_SETUP_SECRET)) {
+    return json({ error: 'forbidden' }, 403)
+  }
+  await ensureSchema(env.SYNC_DB)
+  const created = await createSpace(env.SYNC_DB, await spaceIdFromKey(key), now(env))
+  return json({ ok: true }, created ? 201 : 200)
+}
+
+async function handlePair(request: Request, env: Env, pathname: string): Promise<Response> {
+  await ensureSchema(env.SYNC_DB)
+  if (pathname === '/api/pair/claim') {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
+    if (await rateLimited(request, env)) return json({ error: 'rate limited' }, 429)
+    const code = normalizeCode((await readBody(request)).code)
+    const key = code ? await claimPairCode(env.SYNC_DB, code, now(env)) : null
+    return key ? json({ key }) : json({ error: 'not found' }, 404)
+  }
+
+  const spaceId = await authenticate(request, env.SYNC_DB)
+  if (!spaceId) return json({ error: 'unauthorized' }, 401)
+
+  if (pathname === '/api/pair') {
+    if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
+    return json(await createPairCode(env.SYNC_DB, spaceId, bearer(request)!, now(env)))
+  }
+
+  const code = normalizeCode(decodeURIComponent(pathname.slice('/api/pair/'.length)))
+  if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405)
+  const status = code ? await pairStatus(env.SYNC_DB, spaceId, code, now(env)) : null
+  return status ? json(status) : json({ error: 'not found' }, 404)
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const { pathname } = new URL(request.url)
     if (pathname === '/api/sync') return handleSync(request, env)
+    if (pathname === '/api/space') return handleSpace(request, env)
+    if (pathname === '/api/pair' || pathname.startsWith('/api/pair/')) return handlePair(request, env, pathname)
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(request)
   },

@@ -43,11 +43,13 @@ export async function spaceIdFromKey(key: string): Promise<string> {
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
-export async function createSpace(db: D1Database, spaceId: string, now: number): Promise<void> {
-  await db
-    .prepare('INSERT OR IGNORE INTO spaces (id, nextRev, createdAt) VALUES (?1, 1, ?2)')
+// True when this call created the space, false when it already existed.
+export async function createSpace(db: D1Database, spaceId: string, now: number): Promise<boolean> {
+  const { results } = await db
+    .prepare('INSERT OR IGNORE INTO spaces (id, nextRev, createdAt) VALUES (?1, 1, ?2) RETURNING id')
     .bind(spaceId, now)
     .run()
+  return results.length > 0
 }
 
 export async function spaceExists(db: D1Database, spaceId: string): Promise<boolean> {
@@ -110,4 +112,76 @@ export async function pushChange(db: D1Database, spaceId: string, change: Change
     .bind(spaceId, id)
     .first<{ rev: number; data: string }>()
   return { id, status: 'conflict', rev: row?.rev ?? 0, data: JSON.parse(row?.data ?? 'null') as EntryLike }
+}
+
+export const PAIR_TTL_MS = 10 * 60 * 1000
+// Expired or claimed codes stay readable (GET /api/pair/:code) for this long, then get deleted.
+export const PAIR_GRACE_MS = 60 * 60 * 1000
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
+
+function randomCode(): string {
+  // 256 % 31 !== 0, so reject bytes past the last whole multiple to avoid bias.
+  const limit = 256 - (256 % CODE_ALPHABET.length)
+  let out = ''
+  while (out.length < 6) {
+    for (const byte of crypto.getRandomValues(new Uint8Array(12))) {
+      if (byte < limit && out.length < 6) out += CODE_ALPHABET[byte % CODE_ALPHABET.length]
+    }
+  }
+  return `${out.slice(0, 3)}-${out.slice(3)}`
+}
+
+// "k7mq4p", "K7M-Q4P" -> "K7M-Q4P"; anything else -> null.
+export function normalizeCode(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const flat = input.replace(/-/g, '').toUpperCase()
+  if (!new RegExp(`^[${CODE_ALPHABET}]{6}$`).test(flat)) return null
+  return `${flat.slice(0, 3)}-${flat.slice(3)}`
+}
+
+export async function createPairCode(db: D1Database, spaceId: string, key: string, now: number) {
+  await db
+    .prepare('DELETE FROM pairCodes WHERE expiresAt < ?1')
+    .bind(now - PAIR_GRACE_MS)
+    .run()
+  const expiresAt = now + PAIR_TTL_MS
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const code = randomCode()
+    try {
+      await db
+        .prepare('INSERT INTO pairCodes (code, spaceId, key, expiresAt) VALUES (?1, ?2, ?3, ?4)')
+        .bind(code, spaceId, key, expiresAt)
+        .run()
+      return { code, expiresAt }
+    } catch {
+      // Primary-key collision with a live code: draw another.
+    }
+  }
+  throw new Error('could not allocate a pairing code')
+}
+
+export async function pairStatus(db: D1Database, spaceId: string, code: string, now: number) {
+  const row = await db
+    .prepare('SELECT expiresAt, claimedAt FROM pairCodes WHERE code = ?1 AND spaceId = ?2')
+    .bind(code, spaceId)
+    .first<{ expiresAt: number; claimedAt: number | null }>()
+  if (!row) return null
+  return { claimed: row.claimedAt !== null, expired: row.expiresAt <= now }
+}
+
+// Single use even when claims race: the read of the key and the update that
+// consumes it are one batch (one transaction). Only a returned row from the
+// UPDATE means this claim won; RETURNING would show the nulled key, so the
+// SELECT in the same batch reads it.
+export async function claimPairCode(db: D1Database, code: string, now: number): Promise<string | null> {
+  const [read, update] = await db.batch([
+    db.prepare('SELECT key FROM pairCodes WHERE code = ?1 AND key IS NOT NULL AND expiresAt > ?2').bind(code, now),
+    db
+      .prepare(
+        'UPDATE pairCodes SET key = NULL, claimedAt = ?2 WHERE code = ?1 AND key IS NOT NULL AND expiresAt > ?2 RETURNING code',
+      )
+      .bind(code, now),
+  ])
+  if (update.results.length === 0) return null
+  return (read.results[0] as { key: string } | undefined)?.key ?? null
 }
