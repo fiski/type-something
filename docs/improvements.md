@@ -45,4 +45,6 @@ Ideas from a review of the app on 2026-11-30, roughly in order of how much they 
 
 ## Bigger, already planned
 
-- [ ] **Sync between phone and desktop** (see the design spec's "Future: sync"). Do 2 and 9 first.
+- [x] **Sync between phone and desktop.** See `docs/superpowers/specs/2026-12-01-sync-design.md`. Pair devices from
+      History → Sync (setup word once, then a 6-character code). Changes go up when leaving the page and come down
+      when it opens again. When both devices changed an entry, nothing is lost: both versions are kept.
