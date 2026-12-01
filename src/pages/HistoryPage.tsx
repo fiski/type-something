@@ -44,9 +44,17 @@ export function HistoryPage() {
   const onImport = async (file: File | undefined) => {
     if (!file) return
     try {
-      const { added, updated } = await importFromText(await file.text())
-      const n = added + updated
-      setStatus(`Imported ${n} ${n === 1 ? 'entry' : 'entries'}.`)
+      const { added, updated, keptBoth } = await importFromText(await file.text())
+      const n = added + updated + keptBoth
+      const both =
+        keptBoth === 0
+          ? ''
+          : keptBoth > 1
+            ? ` ${keptBoth} had changed here too, so both versions of each are kept.`
+            : n === 1
+              ? ' It had changed here too, so both versions are kept.'
+              : ' One had changed here too, so both of its versions are kept.'
+      setStatus(`Imported ${n} ${n === 1 ? 'entry' : 'entries'}.${both}`)
     } catch (e) {
       setStatus(e instanceof ImportError ? e.message : "Couldn't read that file.")
     } finally {

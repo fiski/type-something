@@ -56,13 +56,34 @@ export function parseExport(text: string): ExportFile {
   return data as ExportFile
 }
 
-/** Rows to write: ids we don't have, or copies edited more recently than ours. Same rule sync will use. */
-export function mergeEntries(local: Entry[], incoming: Entry[]): Entry[] {
+export type Merge = { added: Entry[]; updated: Entry[]; copies: Entry[] }
+
+/**
+ * What an import writes. Ids we don't have are added; an older copy of one we have is ignored.
+ *
+ * A newer copy replaces ours only if it loses nothing: the same text, or ours with more written after it.
+ * Otherwise both are kept and the backup's copy comes in as a separate entry, because "newer" is only another
+ * device's clock: one that ran ahead would otherwise overwrite text written here, without a word. The same choice
+ * the editor makes when two tabs change one entry.
+ */
+export function mergeEntries(local: Entry[], incoming: Entry[], newId: () => string = () => crypto.randomUUID()): Merge {
   const byId = new Map(local.map((e) => [e.id, e]))
-  return incoming.filter((e) => {
+  const liveTexts = new Set(local.filter((e) => e.deletedAt === undefined).map((e) => e.text))
+  const result: Merge = { added: [], updated: [], copies: [] }
+  for (const e of incoming) {
     const mine = byId.get(e.id)
-    return !mine || e.updatedAt > mine.updatedAt
-  })
+    if (!mine) result.added.push(e)
+    else if (e.updatedAt <= mine.updatedAt) continue
+    // A deleted entry has no text here to lose (or only text they chose to delete): the backup brings it back.
+    else if (mine.deletedAt !== undefined || e.text.startsWith(mine.text)) result.updated.push(e)
+    // Already kept on an earlier import of this file.
+    else if (liveTexts.has(e.text)) continue
+    else {
+      result.copies.push({ ...e, id: newId() })
+      liveTexts.add(e.text)
+    }
+  }
+  return result
 }
 
 export async function exportAll(now: number = Date.now()): Promise<{ filename: string; blob: Blob }> {
@@ -81,14 +102,11 @@ export async function exportMarkdown(now: number = Date.now()): Promise<{ filena
   }
 }
 
-export async function importFromText(text: string): Promise<{ added: number; updated: number }> {
+export async function importFromText(text: string): Promise<{ added: number; updated: number; keptBoth: number }> {
   const file = parseExport(text)
   return db.transaction('rw', db.entries, async () => {
-    const local = await db.entries.toArray()
-    const known = new Set(local.map((e) => e.id))
-    const rows = mergeEntries(local, file.entries)
-    await db.entries.bulkPut(rows)
-    const added = rows.filter((e) => !known.has(e.id)).length
-    return { added, updated: rows.length - added }
+    const { added, updated, copies } = mergeEntries(await db.entries.toArray(), file.entries)
+    await db.entries.bulkPut([...added, ...updated, ...copies])
+    return { added: added.length, updated: updated.length, keptBoth: copies.length }
   })
 }
