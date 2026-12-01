@@ -23,5 +23,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src/sync/testing.ts", "src/sync/engine.test.ts"]
+  "include": ["src/sync/testing.ts", "src/sync/engine.test.ts", "src/pages/SyncPage.test.tsx"]
 }
