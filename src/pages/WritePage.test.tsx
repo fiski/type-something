@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { db } from '../db/db'
 import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
-import { resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
+import { resetWordCountForTests, resetWritingPrefsForTests, setWordCountShown, setWritingPrefs } from '../lib/prefs'
 import { PROMPTS } from '../prompts/prompts'
 
 /** Matches whichever prompt the entry was given, since a prompted entry starts with a random one. */
@@ -26,6 +26,7 @@ beforeEach(() => vi.stubGlobal('scrollY', 500))
 afterEach(() => {
   localStorage.clear()
   resetWritingPrefsForTests()
+  resetWordCountForTests()
   vi.unstubAllGlobals()
 })
 
@@ -529,4 +530,27 @@ test.each([
   await userEvent.click(screen.getByRole('link', { name: 'History' }))
   expect(await screen.findByRole('heading', { name: 'History' })).toBeInTheDocument()
   await waitFor(async () => expect((await getEntry(ID))?.text).toBe('kept'))
+})
+
+test('no word count while writing unless it is turned on', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  await userEvent.type(box, 'one two')
+  expect(screen.queryByText(/\bwords?\b/)).toBeNull()
+})
+
+test.each([
+  ['phone', () => {}],
+  ['desktop', pretendDesktop],
+])('on a %s, the word count follows the text and fades with the controls', async (_, setup) => {
+  setup()
+  setWordCountShown(true)
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  const count = screen.getByText('0 words')
+  await userEvent.type(box, 'one')
+  expect(count).toHaveTextContent('1 word')
+  await userEvent.type(box, ' two three')
+  expect(count).toHaveTextContent('3 words')
+  expect(count.closest('[data-faded]')).toHaveAttribute('data-faded', 'true')
 })

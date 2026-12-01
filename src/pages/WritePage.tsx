@@ -10,7 +10,7 @@ import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
-import { isCentred, useFont, useTextSize, useWritingPrefs } from '../lib/prefs'
+import { isCentred, useFont, useTextSize, useWordCountShown, useWritingPrefs } from '../lib/prefs'
 import { PHONE_TYPEWRITER_LINE, scrollCaretToLine, TYPEWRITER_LINE } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
@@ -112,6 +112,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const [prefs] = useWritingPrefs()
   const font = useFont()
   const textSize = useTextSize()
+  const showWordCount = useWordCountShown()
   const centred = isCentred(prefs)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [promptMenuOpen, setPromptMenuOpen] = useState(false)
@@ -421,6 +422,14 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     </button>
   )
 
+  const words = countWords(entry.text)
+  // Plain text, not a live region: a screen reader announcing every new word would be its own distraction.
+  const wordCount = showWordCount && (
+    <span className="text-sm tabular-nums">
+      {words} {words === 1 ? 'word' : 'words'}
+    </span>
+  )
+
   const settingsButton = (
     <button
       type="button"
@@ -456,6 +465,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
             <ThemeToggle />
           </div>
           <div className="flex items-baseline gap-8">
+            {wordCount}
             <PromptControls entry={entry} onChange={onPromptChange} onOpenChange={onPromptMenu} />
             <span className="text-sm">{historyLink}</span>
             <span className="text-sm">{doneButton}</span>
@@ -499,6 +509,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           <ThemeToggle />
         </div>
         <div className="flex items-baseline gap-6">
+          {wordCount}
           {historyLink}
           {doneButton}
         </div>

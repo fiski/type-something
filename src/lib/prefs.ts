@@ -224,3 +224,36 @@ export function resetTextSizeForTests(): void {
 export function applyTextSize(size: TextSize): void {
   document.documentElement.style.setProperty('--text-size-desktop', `${size / 16}rem`)
 }
+
+/** A faint word count while writing. Off unless chosen, so it doesn't become a goal. */
+const WORD_COUNT_KEY = 'ts.wordCount'
+let wordCountShown: boolean | null = null
+const wordCountListeners = new Set<() => void>()
+
+export function getWordCountShown(): boolean {
+  if (wordCountShown === null) wordCountShown = readStored(WORD_COUNT_KEY) === 'on'
+  return wordCountShown
+}
+
+export function setWordCountShown(next: boolean): void {
+  wordCountShown = next
+  try {
+    localStorage.setItem(WORD_COUNT_KEY, next ? 'on' : 'off')
+  } catch {
+    // Storage unavailable: the choice lasts for this page only.
+  }
+  wordCountListeners.forEach((listener) => listener())
+}
+
+function subscribeWordCount(listener: () => void): () => void {
+  wordCountListeners.add(listener)
+  return () => wordCountListeners.delete(listener)
+}
+
+export function useWordCountShown(): boolean {
+  return useSyncExternalStore(subscribeWordCount, getWordCountShown, () => false)
+}
+
+export function resetWordCountForTests(): void {
+  wordCountShown = null
+}
