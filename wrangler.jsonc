@@ -24,6 +24,10 @@
     "d1_databases": [
       { "binding": "SYNC_DB", "database_name": "type-something-sync-preview", "database_id": "ba651006-fe2a-4b24-8037-480c2798be38" }
     ],
-    "vars": { "SYNC_SETUP_SECRET": "preview" }
+    "vars": { "SYNC_SETUP_SECRET": "preview" },
+    // Bindings aren't inherited by previews: without this, pairing and setup crash there.
+    "ratelimits": [
+      { "name": "PAIR_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+    ]
   }
 }
