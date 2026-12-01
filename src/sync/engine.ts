@@ -14,8 +14,9 @@ const RETURN_DEBOUNCE_MS = 250
 
 /**
  * Whether an entry has changes the server hasn't got: it was never synced, or it changed since (its fingerprint
- * differs). Never-synced tombstones count too: a leave push may have sent the entry without recording it, and the
- * server answers a delete it never saw with a conflict, which `resolve` settles (an edit beats a delete).
+ * differs). Never-synced tombstones count too. For an id the server has never seen, it just stores the tombstone.
+ * If a leave push already sent the entry without recording it, the server answers with a conflict, which
+ * applyRemote settles (an edit beats a delete).
  */
 function isUnsynced(entry: Entry, state: SyncState | undefined): boolean {
   return !state || fingerprint(entry) !== state.fp
@@ -50,10 +51,12 @@ async function applyRemote(remote: Entry, rev: number, changed: Set<string>): Pr
     await db.syncState.put({ id: remote.id, rev, fp: fingerprint(remote) })
     return
   }
-  if (local && local.deletedAt !== undefined && remote.deletedAt === undefined
+  if (local && local.deletedAt !== undefined && remote.deletedAt === undefined && isUnsynced(local, state)
     && fingerprint(undeleted(local)) === fingerprint(remote)) {
-    // The server holds exactly what this device deleted, with no edit since: the delete loses no text, so it stands
-    // and goes out next round. (resolve alone would bring the entry back, since it can't tell this from an edit.)
+    // This device deleted the entry and hasn't sent that yet, and the server holds exactly what it deleted, with no
+    // edit since: the delete loses no text, so it stands and goes out next round. (resolve alone would bring the entry
+    // back, since it can't tell this from an edit.) A tombstone that is already synced takes the remote copy below:
+    // there the live copy is another device's undo, which must win.
     await db.syncState.put({ id: remote.id, rev, fp: state?.fp ?? '' })
     return
   }

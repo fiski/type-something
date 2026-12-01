@@ -389,4 +389,22 @@ describe('sync engine', () => {
     await syncNow()
     expect((await server.phone.all()).get('a')?.data.text).toBe('after')
   })
+  it("another device's undo of a delete brings the entry back here", async () => {
+    setSyncKey(KEY)
+    const [first] = await server.phone.push([{ data: entry('x', 'restore me'), baseRev: null }])
+    await syncNow()
+    const [deleted] = await server.phone.push([{ data: entry('x', 'restore me', { deletedAt: 5000 }), baseRev: first.rev }])
+    await syncNow()
+    expect(await listEntries()).toHaveLength(0)
+
+    await server.phone.push([{ data: entry('x', 'restore me'), baseRev: deleted.rev }])
+    await syncNow()
+
+    expect(texts(await listEntries())).toEqual(['restore me'])
+    expect((await db.entries.get('x'))!.deletedAt).toBeUndefined()
+    // Nothing left to send that could delete it again.
+    const posts = server.posts().length
+    await syncNow()
+    expect(server.posts()).toHaveLength(posts)
+  })
 })
