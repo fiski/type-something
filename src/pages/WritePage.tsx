@@ -216,12 +216,19 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     const onLeave = () => void flush().then(keepSaved)
     const onShow = () => void refresh()
     const onVisibility = () => void (document.visibilityState === 'hidden' ? onLeave() : refresh())
+    // A sync round wrote entries here: pick up the open one if it is among them (refresh skips unsaved typing).
+    const onSynced = (e: Event) => {
+      const ids = (e as CustomEvent<{ ids?: string[] }>).detail?.ids
+      if (ids?.includes(entryRef.current.id)) void refresh()
+    }
+    window.addEventListener('ts:synced', onSynced)
     window.addEventListener('pagehide', onLeave)
     window.addEventListener('blur', onHide)
     window.addEventListener('focus', onShow)
     window.addEventListener('pageshow', onShow)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
+      window.removeEventListener('ts:synced', onSynced)
       window.removeEventListener('pagehide', onLeave)
       window.removeEventListener('blur', onHide)
       window.removeEventListener('focus', onShow)

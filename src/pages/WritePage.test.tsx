@@ -9,7 +9,7 @@ import { PROMPTS } from '../prompts/prompts'
 /** Matches whichever prompt the entry was given, since a prompted entry starts with a random one. */
 const anyPrompt = (text: string) => PROMPTS.some((p) => p.text === text)
 import { routes } from '../routes'
-import { FADE_RETURN_MS, KEYBOARD_SETTLE_MS } from './WritePage'
+import { FADE_RETURN_MS, KEYBOARD_SETTLE_MS, SAVE_DELAY_MS } from './WritePage'
 
 const ID = '11111111-2222-4333-8444-555555555555'
 
@@ -553,4 +553,35 @@ test.each([
   await userEvent.type(box, ' two three')
   expect(count).toHaveTextContent('3 words')
   expect(count.closest('[data-faded]')).toHaveAttribute('data-faded', 'true')
+})
+
+describe('synced changes', () => {
+  const synced = () => window.dispatchEvent(new CustomEvent('ts:synced', { detail: { ids: [ID] } }))
+
+  test('a synced change to the open entry shows in the editor when nothing is unsaved', async () => {
+    const entry = { ...newDraft('free', Date.now() - 10_000, ID), text: 'from desk' }
+    await db.entries.put({ ...entry, updatedAt: Date.now() - 10_000 })
+    renderAt(`/write/${ID}`)
+    const box = await screen.findByRole('textbox', { name: 'Write' })
+    expect(box).toHaveValue('from desk')
+    await db.entries.put({ ...entry, text: 'from phone', updatedAt: Date.now() + 1 })
+    synced()
+    await waitFor(() => expect(box).toHaveValue('from phone'))
+  })
+
+  test('a synced change never replaces unsaved typing', async () => {
+    const entry = { ...newDraft('free', Date.now() - 10_000, ID), text: 'from desk' }
+    await db.entries.put({ ...entry, updatedAt: Date.now() - 10_000 })
+    renderAt(`/write/${ID}`)
+    const box = await screen.findByRole('textbox', { name: 'Write' })
+    fireEvent.change(box, { target: { value: 'from desk more' } })
+    await db.entries.put({ ...entry, text: 'from phone', updatedAt: Date.now() + 1 })
+    synced()
+    await sleep(50)
+    expect(box).toHaveValue('from desk more')
+    await sleep(SAVE_DELAY_MS + 300)
+    const texts = (await db.entries.toArray()).map((e) => e.text)
+    expect(texts).toContain('from phone')
+    expect(texts).toContain('from desk more')
+  })
 })
