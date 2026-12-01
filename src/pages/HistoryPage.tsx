@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { ImportError, exportAll, importFromText } from '../db/backup'
+import { ImportError, exportAll, exportMarkdown, importFromText } from '../db/backup'
 import type { Entry } from '../db/db'
 import { deleteAllEntries, deleteEntry, listEntries, restoreEntries } from '../db/entries'
 import { dayLabel } from '../lib/dates'
+import { downloadBlob } from '../lib/download'
 import { matches, snippet } from '../lib/search'
 import { countWords, firstLine } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
@@ -24,15 +25,9 @@ const searchable = (entry: Entry) =>
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-async function download() {
-  const { filename, blob } = await exportAll()
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  // Revoking synchronously can cancel the download in some browsers.
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+async function download(build: () => Promise<{ filename: string; blob: Blob }>) {
+  const { filename, blob } = await build()
+  downloadBlob(filename, blob)
 }
 
 export function HistoryPage() {
@@ -155,8 +150,11 @@ export function HistoryPage() {
         ))}
 
       <footer className="text-muted mt-16 flex flex-wrap items-baseline gap-6 text-sm">
-        <button type="button" onClick={() => void download()} className="group/underline hover:text-fg">
-          <HoverUnderline>Export all</HoverUnderline>
+        <button type="button" onClick={() => void download(exportAll)} className="group/underline hover:text-fg">
+          <HoverUnderline>Export JSON</HoverUnderline>
+        </button>
+        <button type="button" onClick={() => void download(exportMarkdown)} className="group/underline hover:text-fg">
+          <HoverUnderline>Export Markdown</HoverUnderline>
         </button>
         <button type="button" onClick={() => fileInput.current?.click()} className="group/underline hover:text-fg">
           <HoverUnderline>Import</HoverUnderline>

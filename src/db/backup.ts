@@ -1,4 +1,6 @@
 import { db, type Entry } from './db'
+import { entriesToMarkdown, localDateKey } from '../lib/markdown'
+import { markdownBlob } from '../lib/download'
 import { listEntries } from './entries'
 
 export type ExportFile = { app: 'type-something'; version: 1; exportedAt: number; entries: Entry[] }
@@ -63,17 +65,19 @@ export function mergeEntries(local: Entry[], incoming: Entry[]): Entry[] {
   })
 }
 
-function localDateKey(ts: number): string {
-  const d = new Date(ts)
-  const pad = (n: number) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
-}
-
 export async function exportAll(now: number = Date.now()): Promise<{ filename: string; blob: Blob }> {
   const file = buildExport(await listEntries(), now)
   return {
     filename: `type-something-${localDateKey(now)}.json`,
     blob: new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
+  }
+}
+
+/** Everything readable as one Markdown file. Not a backup: Import only reads the JSON. */
+export async function exportMarkdown(now: number = Date.now()): Promise<{ filename: string; blob: Blob }> {
+  return {
+    filename: `type-something-${localDateKey(now)}.md`,
+    blob: markdownBlob(entriesToMarkdown(await listEntries())),
   }
 }
 

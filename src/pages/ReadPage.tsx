@@ -4,6 +4,8 @@ import { Link, Navigate, useParams } from 'react-router'
 import { HoverUnderline } from '../components/HoverUnderline'
 import { getEntry } from '../db/entries'
 import { dayLabel } from '../lib/dates'
+import { downloadBlob, markdownBlob } from '../lib/download'
+import { entryFilename, entryToMarkdown } from '../lib/markdown'
 import { countWords } from '../lib/words'
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
@@ -38,9 +40,18 @@ export function ReadPage() {
       <article className="animate-fade-in">
         {showPrompt && <p className="pb-6">{entry.promptText}</p>}
         <div className="text-(length:--text-writing) leading-relaxed break-words whitespace-pre-wrap">{entry.text}</div>
-        <p className="text-muted mt-16 text-sm">
-          {plural(countWords(entry.text), 'word')} · {writtenAt(entry.createdAt, now)}
-        </p>
+        <footer className="text-muted mt-16 flex flex-wrap items-baseline justify-between gap-6 text-sm">
+          <p>
+            {plural(countWords(entry.text), 'word')} · {writtenAt(entry.createdAt, now)}
+          </p>
+          <button
+            type="button"
+            onClick={() => downloadBlob(entryFilename(entry), markdownBlob(entryToMarkdown(entry)))}
+            className="group/underline hover:text-fg"
+          >
+            <HoverUnderline>Download</HoverUnderline>
+          </button>
+        </footer>
       </article>
     </main>
   )
