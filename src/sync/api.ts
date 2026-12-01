@@ -33,3 +33,50 @@ export async function push(key: string, changes: Change[], { keepalive = false }
   })
   return (await body<{ results: PushResult[] }>(res)).results
 }
+
+/** A pairing or setup call the server answered with a non-2xx status; the page words each one. */
+export class ApiError extends Error {
+  readonly status: number
+  constructor(status: number) {
+    super(`request failed: ${status}`)
+    this.status = status
+  }
+}
+
+async function checked<T>(res: Response): Promise<T> {
+  if (!res.ok) throw new ApiError(res.status)
+  return (await res.json()) as T
+}
+
+/** Makes the space for a new key. 403: wrong setup word. 429: too many tries. */
+export async function createSpace(key: string, setupWord: string): Promise<void> {
+  await checked(
+    await fetch('/api/space', {
+      method: 'POST',
+      headers: headers(key),
+      body: JSON.stringify({ setupWord }),
+    }),
+  )
+}
+
+export async function requestCode(key: string): Promise<{ code: string; expiresAt: number }> {
+  return checked(await fetch('/api/pair', { method: 'POST', headers: headers(key) }))
+}
+
+export async function codeStatus(key: string, code: string): Promise<{ claimed: boolean; expired: boolean }> {
+  return checked(
+    await fetch(`/api/pair/${encodeURIComponent(code)}`, {
+      headers: headers(key),
+    }),
+  )
+}
+
+/** Trades a pairing code for the space's key. 404: wrong, expired or used. 429: too many tries. */
+export async function claimCode(code: string): Promise<string> {
+  const res = await fetch('/api/pair/claim', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code }),
+  })
+  return (await checked<{ key: string }>(res)).key
+}

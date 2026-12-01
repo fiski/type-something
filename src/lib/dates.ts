@@ -18,3 +18,14 @@ export function dayLabel(ts: number, now: number): string {
   const label = `${weekday} ${d.getDate()} ${month}`
   return d.getFullYear() === new Date(now).getFullYear() ? label : `${label} ${d.getFullYear()}`
 }
+
+/** "just now", "5 minutes ago", "3 hours ago", "yesterday", or "on Tue 24 Nov". */
+export function relativeTime(ts: number, now: number): string {
+  const minutes = Math.floor((now - ts) / 60_000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  const label = dayLabel(ts, now)
+  return label === 'Yesterday' ? 'yesterday' : `on ${label}`
+}
