@@ -152,12 +152,15 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     if (!dirty.current) return true
     dirty.current = false
     const now = Date.now()
+    const attempted = entryRef.current
     try {
-      const result = await saveEntry(entryRef.current, now, known.current)
+      const result = await saveEntry(attempted, now, known.current)
       if (result === 'saved') known.current = now
       if (result === 'conflict') {
         // Another tab changed this entry. Keep both: this tab's text continues as a new entry.
-        const copy: Entry = { ...entryRef.current, id: crypto.randomUUID(), createdAt: now, finishedAt: undefined }
+        // From what was sent; typing since then (dirty) only adds to it.
+        const base = dirty.current ? entryRef.current : attempted
+        const copy: Entry = { ...base, id: crypto.randomUUID(), createdAt: now, finishedAt: undefined }
         await saveEntry(copy, now, null)
         entryRef.current = copy
         known.current = now
@@ -173,10 +176,16 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   }
 
   // Pick up newer text saved elsewhere (another tab, an import) when this tab comes back.
-  const refresh = useCallback(async () => {
-    if (dirty.current || known.current === null) return
+  // Runs after any save in flight, so it never swaps the text out from under one.
+  const refresh = useCallback((): Promise<void> => {
+    saveQueue.current = saveQueue.current.then(refreshNow)
+    return saveQueue.current.then(() => undefined)
+  }, [])
+
+  async function refreshNow(): Promise<boolean> {
+    if (dirty.current || known.current === null) return true
     const fresh = await getEntry(entryRef.current.id).catch(() => undefined)
-    if (!fresh || dirty.current) return
+    if (!fresh || dirty.current) return true
     if (fresh.deletedAt !== undefined) {
       navigateRef.current('/', { replace: true })
     } else if (fresh.updatedAt > known.current) {
@@ -185,7 +194,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       setEntry(fresh)
       session.current = { isNew: false, startWords: countWords(fresh.text), timer: createActiveTimer() }
     }
-  }, [])
+    return true
+  }
 
   const update = useCallback(
     (patch: Partial<Entry>) => {

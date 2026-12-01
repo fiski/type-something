@@ -579,9 +579,32 @@ describe('synced changes', () => {
     synced()
     await sleep(50)
     expect(box).toHaveValue('from desk more')
-    await sleep(SAVE_DELAY_MS + 300)
-    const texts = (await db.entries.toArray()).map((e) => e.text)
-    expect(texts).toContain('from phone')
-    expect(texts).toContain('from desk more')
+    const texts = async () => (await db.entries.toArray()).map((e) => e.text)
+    await waitFor(async () => expect(await texts()).toContain('from desk more'), { timeout: SAVE_DELAY_MS + 1500 })
+    expect(await texts()).toContain('from phone')
+  })
+
+  test('a synced change landing while a save is in flight loses neither text', async () => {
+    const entry = { ...newDraft('free', Date.now() - 10_000, ID), text: 'from desk' }
+    await db.entries.put({ ...entry, updatedAt: Date.now() - 10_000 })
+    renderAt(`/write/${ID}`)
+    const box = await screen.findByRole('textbox', { name: 'Write' })
+    const real = db.transaction.bind(db)
+    let once = true
+    // The first save starts: sync writes the remote row and announces it before the save's own write.
+    vi.spyOn(db, 'transaction').mockImplementation(((...args: unknown[]) => {
+      if (!once) return (real as (...a: unknown[]) => unknown)(...args)
+      once = false
+      return (async () => {
+        await db.entries.put({ ...entry, text: 'from phone', updatedAt: Date.now() + 1 })
+        synced()
+        return (real as (...a: unknown[]) => unknown)(...args)
+      })()
+    }) as typeof db.transaction)
+    fireEvent.change(box, { target: { value: 'from desk more' } })
+    const texts = async () => (await db.entries.toArray()).map((e) => e.text)
+    await waitFor(async () => expect(await texts()).toContain('from desk more'), { timeout: SAVE_DELAY_MS + 1500 })
+    expect(await texts()).toContain('from phone')
+    vi.restoreAllMocks()
   })
 })
