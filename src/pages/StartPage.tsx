@@ -2,17 +2,24 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
-import { hasWriting, latestUnfinished, requestPersistence } from '../db/entries'
+import { hasWriting, latestUnfinished, requestPersistence, wroteToPromptSince } from '../db/entries'
 import { FontSwitch } from '../components/FontSwitch'
 import { HoverUnderline } from '../components/HoverUnderline'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SettingsPanel, WritingToggles } from '../components/WritingSettings'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { firstLine } from '../lib/words'
+import { promptOfTheDay } from '../prompts/prompts'
 
 export function StartPage() {
   const navigate = useNavigate()
   const unfinished = useLiveQuery(latestUnfinished)
+  // Today's prompt, fixed for this visit. Once something is written to it today, the line steps aside.
+  const [today] = useState(() => {
+    const now = new Date()
+    return { prompt: promptOfTheDay(now), start: new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime() }
+  })
+  const wroteToday = useLiveQuery(() => wroteToPromptSince(today.prompt.id, today.start), [today])
   const wide = useMediaQuery(WIDE_QUERY)
   // With a mouse, the same top bar as the write page: out of sight until the mouse moves, so the start stays empty.
   const withMouse = useMediaQuery(MOUSE_QUERY) && wide
@@ -153,6 +160,14 @@ export function StartPage() {
           </button>
         </div>
         <nav className="text-muted flex flex-col items-start gap-3">
+          {wroteToday === false && (
+            <Link
+              to={`/write/${crypto.randomUUID()}?mode=prompted&prompt=${encodeURIComponent(today.prompt.id)}`}
+              className="group/underline hover:text-fg text-left"
+            >
+              <HoverUnderline>Today: {today.prompt.text}</HoverUnderline>
+            </Link>
+          )}
           {unfinished && (
             <Link to={`/write/${unfinished.id}`} className="group/underline hover:text-fg">
               <HoverUnderline>Continue: "{firstLine(unfinished.text)}"</HoverUnderline>

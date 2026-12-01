@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { getEntry, markFinished, newDraft, saveEntry } from '../db/entries'
+import { promptOfTheDay } from '../prompts/prompts'
 import { routes } from '../routes'
 
 function renderAt(path = '/') {
@@ -232,4 +233,21 @@ test('with writing kept, the start page asks the browser to keep it; with none, 
   await saveEntry({ ...newDraft('free', 1, 'a'), text: 'kept' }, 1)
   renderAt()
   await waitFor(() => expect(persist).toHaveBeenCalledTimes(1))
+})
+
+test("today's prompt is on the start page, and opens a prompted entry with it", async () => {
+  const today = promptOfTheDay(new Date())
+  const router = renderAt()
+  await userEvent.click(await screen.findByRole('link', { name: `Today: ${today.text}` }))
+  expect(router.state.location.pathname).toMatch(/^\/write\/[0-9a-f-]{36}$/)
+  expect(router.state.location.search).toBe(`?mode=prompted&prompt=${encodeURIComponent(today.id)}`)
+  expect(await screen.findByText(today.text)).toBeInTheDocument()
+})
+
+test("once something is written to today's prompt today, the line steps aside", async () => {
+  const today = promptOfTheDay(new Date())
+  await saveEntry({ ...newDraft('prompted', Date.now(), 'a', Math.random, today.id), text: 'done it' })
+  renderAt()
+  await screen.findByRole('link', { name: 'History' })
+  await waitFor(() => expect(screen.queryByRole('link', { name: /^Today:/ })).not.toBeInTheDocument())
 })

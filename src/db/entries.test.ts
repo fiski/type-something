@@ -10,6 +10,7 @@ import {
   discardIfEmpty,
   getEntry,
   latestUnfinished,
+  wroteToPromptSince,
   listEntries,
   markFinished,
   newDraft,
@@ -170,4 +171,24 @@ test('hasWriting ignores blank and deleted entries', async () => {
   expect(await hasWriting()).toBe(false)
   await saveEntry({ ...newDraft('free', 1, 'b'), text: 'y' }, 10)
   expect(await hasWriting()).toBe(true)
+})
+
+test('newDraft: a prompted entry can start with a chosen prompt; an unknown id falls back to random', () => {
+  const chosen = PROMPTS[3]
+  expect(newDraft('prompted', 1, 'a', () => 0, chosen.id)).toMatchObject({ promptId: chosen.id, promptText: chosen.text })
+  expect(newDraft('prompted', 1, 'b', () => 0, 'no-such-prompt').promptId).toBe(PROMPTS[0].id)
+  expect(newDraft('free', 1, 'c', () => 0, chosen.id).promptId).toBeUndefined()
+})
+
+test('wroteToPromptSince: only kept, non-empty writing to that prompt since then counts', async () => {
+  const p = PROMPTS[3].id
+  expect(await wroteToPromptSince(p, 100)).toBe(false)
+  await saveEntry({ ...newDraft('prompted', 50, 'old', Math.random, p), text: 'yesterday' }, 50)
+  await saveEntry({ ...newDraft('prompted', 150, 'other', () => 0), text: 'other prompt' }, 150)
+  await saveEntry({ ...newDraft('prompted', 150, 'empty', Math.random, p), text: '  ' }, 150)
+  expect(await wroteToPromptSince(p, 100)).toBe(false)
+  await saveEntry({ ...newDraft('prompted', 150, 'today', Math.random, p), text: 'today' }, 150)
+  expect(await wroteToPromptSince(p, 100)).toBe(true)
+  await deleteEntry('today', 200)
+  expect(await wroteToPromptSince(p, 100)).toBe(false)
 })

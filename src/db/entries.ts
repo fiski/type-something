@@ -1,16 +1,20 @@
-import { newPrompt } from '../prompts/prompts'
+import { getPrompt, newPrompt } from '../prompts/prompts'
 import { db, type Entry, type EntryMode } from './db'
 
-/** A new, empty entry. A prompted one starts with a random prompt, so each "Give me something" is a fresh one. */
+/**
+ * A new, empty entry. A prompted one starts with the prompt asked for (today's, from the start page), or else a
+ * random one, so each "Give me something" is a fresh one. An unknown prompt id falls back to random.
+ */
 export function newDraft(
   mode: EntryMode,
   now: number = Date.now(),
   id: string = crypto.randomUUID(),
   rng: () => number = Math.random,
+  promptId?: string,
 ): Entry {
   const base = { id, createdAt: now, updatedAt: now, text: '', mode, activeMs: 0 }
   if (mode === 'free') return { ...base, promptHidden: true }
-  const prompt = newPrompt(undefined, rng)
+  const prompt = (promptId && getPrompt(promptId)) || newPrompt(undefined, rng)
   return { ...base, promptId: prompt.id, promptText: prompt.text, promptHidden: false }
 }
 
@@ -112,6 +116,16 @@ export async function purgeDeleted(now: number = Date.now()): Promise<number> {
 /** True when there is any writing worth keeping. */
 export async function hasWriting(): Promise<boolean> {
   return (await db.entries.filter(isVisible).first()) !== undefined
+}
+
+/** Whether something has been written to this prompt since the given time (today's start, for the start page). */
+export async function wroteToPromptSince(promptId: string, since: number): Promise<boolean> {
+  const found = await db.entries
+    .where('createdAt')
+    .aboveOrEqual(since)
+    .filter((e) => isVisible(e) && e.promptId === promptId)
+    .first()
+  return found !== undefined
 }
 
 export async function discardIfEmpty(id: string, now: number = Date.now()): Promise<void> {
