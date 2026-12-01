@@ -199,3 +199,8 @@ test('empty state invites you to start', async () => {
   expect(await screen.findByText('Nothing here yet.')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Start writing' })).toHaveAttribute('href', '/')
 })
+
+test('has a Sync link to /sync', async () => {
+  renderHistory()
+  expect(await screen.findByRole('link', { name: 'Sync' })).toHaveAttribute('href', '/sync')
+})

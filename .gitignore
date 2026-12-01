@@ -25,3 +25,6 @@ dist-ssr
 
 # superpowers workspace
 .superpowers/
+
+# local wrangler state
+.wrangler/

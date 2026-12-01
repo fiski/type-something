@@ -167,6 +167,9 @@ export function HistoryPage() {
         <button type="button" onClick={() => fileInput.current?.click()} className="group/underline hover:text-fg">
           <HoverUnderline>Import</HoverUnderline>
         </button>
+        <Link to="/sync" className="group/underline hover:text-fg">
+          <HoverUnderline>Sync</HoverUnderline>
+        </Link>
         {entries && entries.length > 0 && (
           <button type="button" onClick={() => void onDeleteAll()} className="group/underline hover:text-fg">
             <HoverUnderline>Delete all</HoverUnderline>

@@ -2,11 +2,32 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "type-something",
   "compatibility_date": "2026-11-01",
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    // Only /api/* runs the Worker first; everything else is served as static assets.
+    "run_worker_first": ["/api/*"],
     // A client-side router: /write/... and /history load the app, not a 404, on a refresh or a shared link.
     "not_found_handling": "single-page-application"
   },
-  // Branch builds run `wrangler preview`, which needs this block (it can stay empty).
-  "previews": {}
+  "d1_databases": [
+    { "binding": "SYNC_DB", "database_name": "type-something-sync", "database_id": "f25c527d-6743-4898-a08d-396110d1a27c" }
+  ],
+  "triggers": { "crons": ["0 * * * *"] },
+  "ratelimits": [
+    { "name": "PAIR_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+  ],
+  // Branch builds run `wrangler preview`, which needs this block.
+  "previews": {
+    // Previews never touch real writing: their own database and setup word.
+    "d1_databases": [
+      { "binding": "SYNC_DB", "database_name": "type-something-sync-preview", "database_id": "ba651006-fe2a-4b24-8037-480c2798be38" }
+    ],
+    "vars": { "SYNC_SETUP_SECRET": "preview" },
+    // Bindings aren't inherited by previews: without this, pairing and setup crash there.
+    "ratelimits": [
+      { "name": "PAIR_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
+    ]
+  }
 }

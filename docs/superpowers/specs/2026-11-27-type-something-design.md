@@ -274,12 +274,10 @@ tombstone.
 background), service worker that precaches the app and fonts so it opens
 offline. Icons: placeholder until Figma provides them.
 
-## Future: sync (not built in v1)
+## Sync
 
-Supabase table mirroring `Entry` plus `ownerId`. Anonymous Supabase session on
-first device; a second device joins by entering a short pairing code shown on
-the first. Merge rule: per entry, highest `updatedAt` wins; tombstones
-propagate deletes. Nothing in v1 should block this.
+Built later; see `2026-12-01-sync-design.md`. That design replaces the plan
+that was here (Supabase, latest `updatedAt` wins).
 
 ## Testing
 
