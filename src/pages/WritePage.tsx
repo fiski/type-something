@@ -33,6 +33,8 @@ export function WritePage() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const mode = params.get('mode')
+  // Set by the start page's prompt of the day; otherwise a prompted entry gets a random one.
+  const promptId = params.get('prompt') ?? undefined
   const location = useLocation()
   const navigate = useNavigate()
   // Typed on the desktop start screen: a brand-new id (a fresh randomUUID) that begins with those characters.
@@ -41,7 +43,7 @@ export function WritePage() {
   const [seeded] = useState<Loaded | null>(() => {
     const text = (location.state as { text?: unknown } | null)?.text
     if (typeof text !== 'string' || text === '' || (mode !== 'free' && mode !== 'prompted')) return null
-    return { id, status: 'ready', entry: { ...newDraft(mode, Date.now(), id), text }, isNew: true }
+    return { id, status: 'ready', entry: { ...newDraft(mode, Date.now(), id, Math.random, promptId), text }, isNew: true }
   })
   const [loaded, setLoaded] = useState<Loaded | null>(seeded)
 
@@ -62,7 +64,7 @@ export function WritePage() {
             existing.deletedAt === undefined ? { id, status: 'ready', entry: existing, isNew: false } : { id, status: 'missing' },
           )
         } else if (mode === 'free' || mode === 'prompted') {
-          setLoaded({ id, status: 'ready', entry: newDraft(mode, Date.now(), id), isNew: true })
+          setLoaded({ id, status: 'ready', entry: newDraft(mode, Date.now(), id, Math.random, promptId), isNew: true })
         } else {
           setLoaded({ id, status: 'missing' })
         }
@@ -70,14 +72,14 @@ export function WritePage() {
       () => {
         // The database can't be read (blocked storage). Let them type anyway, and say it won't be saved.
         if (cancelled) return
-        const draft = newDraft(mode === 'prompted' ? 'prompted' : 'free', Date.now(), id)
+        const draft = newDraft(mode === 'prompted' ? 'prompted' : 'free', Date.now(), id, Math.random, promptId)
         setLoaded({ id, status: 'ready', entry: draft, isNew: true, storageFailed: true })
       },
     )
     return () => {
       cancelled = true
     }
-  }, [id, mode, seeded])
+  }, [id, mode, promptId, seeded])
 
   // Ignore a result that belongs to a previous id while the new one loads.
   const current = loaded?.id === id ? loaded : null

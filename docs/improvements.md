@@ -31,7 +31,9 @@ Ideas from a review of the app on 2026-11-30, roughly in order of how much they 
 
 ## Smaller polish
 
-- [ ] **7. Prompt of the day on the start screen.** In the spec's goals, but only reachable from the prompt menu.
+- [x] **7. Prompt of the day on the start screen.** In the spec's goals, but only reachable from the prompt menu.
+      The start page now shows "Today: <prompt>", small and muted above Continue and History; it opens a prompted
+      entry with that prompt. Once something is written to it that day, the line goes.
 - [ ] **8. Optional word count while writing**, faint and fading with the other controls, so it doesn't become a goal.
 - [ ] **9. Import can overwrite newer edits.** Merge keeps whichever copy has the later `updatedAt`; a backup
       from a device whose clock ran ahead wins without warning. Fix before sync reuses the same rule.
