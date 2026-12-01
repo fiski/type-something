@@ -9,15 +9,22 @@ import { getSyncKey, markFailing, markSynced, setSyncKey } from './state'
 const LEAVE_LIMIT_BYTES = 60 * 1024
 /** How long after the last save a quiet page sends, so a phone left open on a page still syncs. */
 const QUIET_MS = 30_000
+/** Coming back to the page fires several events at once; they share one round. */
+const RETURN_DEBOUNCE_MS = 250
 
 /**
  * Whether an entry has changes the server hasn't got: it was never synced, or it changed since (its fingerprint
- * differs). A tombstone that was never synced is the exception: it was deleted before this device synced, so no
- * other device ever had it and there is nothing to tell them.
+ * differs). Never-synced tombstones count too: a leave push may have sent the entry without recording it, and the
+ * server answers a delete it never saw with a conflict, which `resolve` settles (an edit beats a delete).
  */
 function isUnsynced(entry: Entry, state: SyncState | undefined): boolean {
-  if (!state) return entry.deletedAt === undefined
-  return fingerprint(entry) !== state.fp
+  return !state || fingerprint(entry) !== state.fp
+}
+
+/** The entry as it was before it was deleted (for a live entry, itself). */
+function undeleted(entry: Entry): Entry {
+  const { deletedAt: _deletedAt, ...rest } = entry
+  return rest
 }
 
 /** The remote copy replaces the local one. updatedAt is set from this device's clock, so an open editor sees it as newer. */
@@ -37,6 +44,19 @@ async function applyRemote(remote: Entry, rev: number, changed: Set<string>): Pr
   // Our own push coming back, or something older than what we have.
   if (state && state.rev >= rev) return
   const local = await db.entries.get(remote.id)
+  if (local && fingerprint(local) === fingerprint(remote)) {
+    // Same content (typically this device's own leave push coming back): just record it. Rewriting the row would
+    // bump updatedAt and make an open editor think someone else changed it.
+    await db.syncState.put({ id: remote.id, rev, fp: fingerprint(remote) })
+    return
+  }
+  if (local && local.deletedAt !== undefined && remote.deletedAt === undefined
+    && fingerprint(undeleted(local)) === fingerprint(remote)) {
+    // The server holds exactly what this device deleted, with no edit since: the delete loses no text, so it stands
+    // and goes out next round. (resolve alone would bring the entry back, since it can't tell this from an edit.)
+    await db.syncState.put({ id: remote.id, rev, fp: state?.fp ?? '' })
+    return
+  }
   if (!local || !isUnsynced(local, state)) {
     await takeRemote(remote, rev)
     changed.add(remote.id)
@@ -149,49 +169,51 @@ export function syncNow(): Promise<void> {
     })
     return running
   }
-  queued ??= running.then(() => {
+  const next = () => {
     queued = null
     return syncNow()
-  })
+  }
+  // Runs after the current round whether it succeeded or not, so one bad round can't wedge the queue.
+  queued ??= running.then(next, next)
   return queued
 }
 
 /** Resolves once no round is running or queued. */
 async function idle(): Promise<void> {
-  while (running || queued) await (queued ?? running)
+  while (running || queued) await (queued ?? running)?.catch(() => {})
 }
-
-let leaving = false
 
 /**
  * Sends what it can as the page goes away. keepalive lets the request outlive the page, within a small budget, so it
- * sends as many unsynced entries as fit. It records nothing: the next round finds the same text on the server and
- * takes it, which marks the entry synced.
+ * sends as many unsynced entries as fit. It records nothing: the next round finds the same content on the server and
+ * just marks the entry synced. Every trigger sends: a second one (hidden, then pagehide) is cheap and may carry words
+ * saved in between.
  */
 export function pushOnLeave(): void {
   const key = getSyncKey()
-  if (!key || leaving) return
-  leaving = true
-  void (async () => {
-    try {
-      const changes: api.Change[] = []
-      const encoder = new TextEncoder()
-      let bytes = encoder.encode(JSON.stringify({ changes: [] })).byteLength
-      for (const change of await unsyncedChanges()) {
-        if (changes.length === api.PUSH_LIMIT) break
-        const size = encoder.encode(JSON.stringify(change)).byteLength + (changes.length > 0 ? 1 : 0)
-        // One that doesn't fit is skipped, not a stop: smaller ones after it may still go.
-        if (bytes + size > LEAVE_LIMIT_BYTES) continue
-        changes.push(change)
-        bytes += size
-      }
-      if (changes.length > 0) await api.push(key, changes, { keepalive: true })
-    } catch {
-      // The next round sends it.
-    } finally {
-      leaving = false
+  if (!key) return
+  // Read one task later: the editor's own leave listener (added after ours) starts its save in a microtask, and its
+  // write transaction must exist before our read for the read to see the last words.
+  setTimeout(() => void leavePush(key), 0)
+}
+
+async function leavePush(key: string): Promise<void> {
+  try {
+    const changes: api.Change[] = []
+    const encoder = new TextEncoder()
+    let bytes = encoder.encode(JSON.stringify({ changes: [] })).byteLength
+    for (const change of await unsyncedChanges()) {
+      if (changes.length === api.PUSH_LIMIT) break
+      const size = encoder.encode(JSON.stringify(change)).byteLength + (changes.length > 0 ? 1 : 0)
+      // One that doesn't fit is skipped, not a stop: smaller ones after it may still go.
+      if (bytes + size > LEAVE_LIMIT_BYTES) continue
+      changes.push(change)
+      bytes += size
     }
-  })()
+    if (changes.length > 0) await api.push(key, changes, { keepalive: true })
+  } catch {
+    // The next round sends it.
+  }
 }
 
 /**
@@ -200,7 +222,13 @@ export function pushOnLeave(): void {
  */
 export function startSync(): () => void {
   const sync = () => void syncNow()
-  const onVisibility = () => (document.visibilityState === 'hidden' ? pushOnLeave() : sync())
+  // One return to the page fires focus, pageshow and visibilitychange together: wait a moment so they make one round.
+  let comeback: ReturnType<typeof setTimeout> | undefined
+  const onReturn = () => {
+    clearTimeout(comeback)
+    comeback = setTimeout(sync, RETURN_DEBOUNCE_MS)
+  }
+  const onVisibility = () => (document.visibilityState === 'hidden' ? pushOnLeave() : onReturn())
 
   let quiet: ReturnType<typeof setTimeout> | undefined
   let first = true
@@ -217,8 +245,8 @@ export function startSync(): () => void {
     error: () => {},
   })
 
-  window.addEventListener('pageshow', sync)
-  window.addEventListener('focus', sync)
+  window.addEventListener('pageshow', onReturn)
+  window.addEventListener('focus', onReturn)
   window.addEventListener('pagehide', pushOnLeave)
   window.addEventListener('ts:done', sync)
   document.addEventListener('visibilitychange', onVisibility)
@@ -228,9 +256,10 @@ export function startSync(): () => void {
   return () => {
     saves.unsubscribe()
     clearTimeout(quiet)
+    clearTimeout(comeback)
     window.removeEventListener('load', sync)
-    window.removeEventListener('pageshow', sync)
-    window.removeEventListener('focus', sync)
+    window.removeEventListener('pageshow', onReturn)
+    window.removeEventListener('focus', onReturn)
     window.removeEventListener('pagehide', pushOnLeave)
     window.removeEventListener('ts:done', sync)
     document.removeEventListener('visibilitychange', onVisibility)

@@ -19,11 +19,18 @@ export async function fakeServer(key: string) {
   const requests: SeenRequest[] = []
   const inFlight = new Set<Promise<unknown>>()
   let offline = false
+  // Runs once, just before the next POST reaches the server: another device's write landing mid-round.
+  let beforeNextPost: (() => Promise<unknown>) | null = null
 
   const fetchStub = vi.fn((input: RequestInfo | URL, init: RequestInit = {}) => {
     const done = (async () => {
       if (offline) throw new TypeError('Failed to fetch')
       const request = new Request(new URL(String(input), 'https://x.test'), init)
+      if (request.method === 'POST' && beforeNextPost) {
+        const competing = beforeNextPost
+        beforeNextPost = null
+        await competing()
+      }
       requests.push({
         method: request.method,
         url: request.url,
@@ -70,6 +77,9 @@ export async function fakeServer(key: string) {
     env,
     requests,
     phone,
+    beforeNextPost(run: () => Promise<unknown>) {
+      beforeNextPost = run
+    },
     setOffline(value: boolean) {
       offline = value
     },

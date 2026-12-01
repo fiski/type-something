@@ -1,8 +1,12 @@
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { createElement } from 'react'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { db, type Entry } from '../db/db'
 import { deleteEntry, listEntries, purgeDeleted, PURGE_AFTER_MS, saveEntry } from '../db/entries'
 import { joinSpace, leaveSpace, pushOnLeave, startSync, syncNow } from './engine'
 import { getSyncKey, getSyncStatus, setSyncKey } from './state'
 import { fakeServer } from './testing'
+import { routes } from '../routes'
 
 const KEY = 'test-key'
 let server: Awaited<ReturnType<typeof fakeServer>>
@@ -12,6 +16,20 @@ function entry(id: string, text: string, extra: Partial<Entry> = {}): Entry {
 }
 
 const texts = (entries: Entry[]) => entries.map((e) => e.text).sort()
+const sleep = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)))
+
+function setVisibility(state: 'hidden' | 'visible') {
+  Object.defineProperty(document, 'visibilityState', { value: state, configurable: true })
+  fireEvent(document, new Event('visibilitychange'))
+}
+
+/** Collects the ids of every ts:synced event until stopped. */
+function watchSynced() {
+  const seen: string[][] = []
+  const onSynced = (e: Event) => seen.push((e as CustomEvent<{ ids: string[] }>).detail.ids)
+  window.addEventListener('ts:synced', onSynced)
+  return { seen, stop: () => window.removeEventListener('ts:synced', onSynced) }
+}
 
 beforeEach(async () => {
   server = await fakeServer(KEY)
@@ -19,6 +37,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
 })
 
 describe('sync engine', () => {
@@ -235,5 +254,139 @@ describe('sync engine', () => {
     await syncNow()
     // Only the explicit syncNow above ran.
     expect(server.gets().length).toBe(after + 1)
+  })
+  it('leaving the open editor sends its latest, still-unsaved words', async () => {
+    setSyncKey(KEY)
+    // As in main.tsx: sync's listeners are added before the editor's.
+    const stop = startSync()
+    try {
+      const router = createMemoryRouter(routes, { initialEntries: ['/write/11111111-2222-4333-8444-555555555555?mode=free'] })
+      render(createElement(RouterProvider, { router }))
+      const box = await screen.findByRole('textbox', { name: 'Write' })
+      fireEvent.change(box, { target: { value: 'the very last words' } })
+      setVisibility('hidden')
+      await vi.waitFor(() => expect(server.posts().some((p) => p.keepalive)).toBe(true))
+      const leave = server.posts().filter((p) => p.keepalive)
+      expect(leave.at(-1)!.body).toContain('the very last words')
+    } finally {
+      stop()
+      await server.settled()
+    }
+  })
+
+  it('a second leave trigger still sends, even while the first is out', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'first'))
+    pushOnLeave()
+    await saveEntry(entry('b', 'second'))
+    pushOnLeave()
+    await vi.waitFor(() => expect(server.posts()).toHaveLength(2))
+    await server.settled()
+    expect(server.posts()[1].body).toContain('second')
+  })
+
+  it('a round that finds the same content leaves the entry alone (no rewrite, no ts:synced)', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'same words'), 4242)
+    pushOnLeave()
+    await vi.waitFor(() => expect(server.posts()).toHaveLength(1))
+    await server.settled()
+
+    const synced = watchSynced()
+    try {
+      await syncNow()
+      expect((await db.entries.get('a'))!.updatedAt).toBe(4242)
+      expect(synced.seen.flat()).not.toContain('a')
+      // It counts as synced now: nothing more to send.
+      const posts = server.posts().length
+      await syncNow()
+      expect(server.posts()).toHaveLength(posts)
+    } finally {
+      synced.stop()
+    }
+  })
+
+  it('a delete made before this device ever synced is sent (baseRev null)', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'gone'))
+    await deleteEntry('a')
+    await syncNow()
+    const onServer = (await server.phone.all()).get('a')!.data
+    expect(onServer.deletedAt).toBeDefined()
+  })
+
+  it('an entry sent only by pushOnLeave, then deleted here, stays deleted on both sides', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'short lived'))
+    pushOnLeave()
+    await vi.waitFor(() => expect(server.posts()).toHaveLength(1))
+    await server.settled()
+    await deleteEntry('a')
+
+    await syncNow()
+
+    expect(await listEntries()).toHaveLength(0)
+    expect((await db.entries.get('a'))!.deletedAt).toBeDefined()
+    expect((await server.phone.all()).get('a')!.data.deletedAt).toBeDefined()
+  })
+
+  it('the server changes between pull and push → the conflict keeps both texts, settled by the next round', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'hello'))
+    await syncNow()
+    const rev = (await db.syncState.get('a'))!.rev
+    await saveEntry({ ...(await db.entries.get('a'))!, text: 'hello from the desk' })
+    server.beforeNextPost(() => server.phone.push([{ data: entry('a', 'hello from the phone'), baseRev: rev }]))
+
+    await syncNow()
+    expect(texts(await listEntries())).toEqual(['hello from the desk', 'hello from the phone'])
+    expect((await db.entries.get('a'))!.text).toBe('hello from the phone')
+
+    await syncNow()
+    const remote = [...(await server.phone.all()).values()].map((r) => r.data)
+    expect(texts(remote)).toEqual(['hello from the desk', 'hello from the phone'])
+  })
+
+  it('the phone has an older text and this device carried on from it → keep-local wins on the server', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'hello'))
+    await syncNow()
+    const rev = (await db.syncState.get('a'))!.rev
+    await server.phone.push([{ data: entry('a', 'hello', { activeMs: 5 }), baseRev: rev }])
+    await saveEntry({ ...(await db.entries.get('a'))!, text: 'hello and more' })
+
+    await syncNow()
+
+    expect((await db.entries.get('a'))!.text).toBe('hello and more')
+    expect((await server.phone.all()).get('a')!.data.text).toBe('hello and more')
+    expect(texts(await listEntries())).toEqual(['hello and more'])
+  })
+
+  it('coming back fires focus, pageshow and visibilitychange; they make one round', async () => {
+    setSyncKey(KEY)
+    const stop = startSync()
+    try {
+      await sleep(400)
+      await syncNow()
+      const gets = server.gets().length
+      fireEvent(window, new Event('focus'))
+      fireEvent(window, new Event('pageshow'))
+      setVisibility('visible')
+      await sleep(400)
+      await server.settled()
+      expect(server.gets()).toHaveLength(gets + 1)
+    } finally {
+      stop()
+    }
+  })
+
+  it('a round that throws does not wedge later rounds', async () => {
+    setSyncKey(KEY)
+    const spy = vi.spyOn(db.syncMeta, 'get').mockRejectedValueOnce(new Error('boom'))
+    await Promise.allSettled([syncNow(), syncNow()])
+    spy.mockRestore()
+    await saveEntry(entry('a', 'after'))
+    await syncNow()
+    expect((await server.phone.all()).get('a')?.data.text).toBe('after')
   })
 })
