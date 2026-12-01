@@ -22,5 +22,7 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // These run the real Worker in tests, so they need its types too: see tsconfig.sync-test.json.
+  "exclude": ["src/sync/testing.ts", "src/sync/engine.test.ts"]
 }

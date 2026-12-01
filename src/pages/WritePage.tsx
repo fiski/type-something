@@ -320,6 +320,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     const elapsed = timer.elapsedMs()
     update({ activeMs: current.activeMs + elapsed, finishedAt: Date.now() })
     if (!(await flush())) return // the save-failed line is showing; stay on the canvas
+    // Done is a natural moment to send: sync listens for this (and does nothing when it isn't set up).
+    window.dispatchEvent(new Event('ts:done'))
     // Asked here rather than on a save while typing: some browsers show a permission prompt.
     void requestPersistence()
     setDone({ isNew, wordsAdded: Math.max(0, totalWords - startWords), totalWords, activeMs: elapsed })
