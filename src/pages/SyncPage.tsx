@@ -77,7 +77,7 @@ export function SyncPage() {
   const [busy, setBusy] = useState(false)
   const [now, setNow] = useState(Date.now)
   const viewRef = useRef<HTMLDivElement>(null)
-  const firstView = useRef(true)
+  const shownView = useRef(view.name)
   const busyRef = useRef(false)
   const code = view.name === 'code' && !view.expired ? view.code : null
 
@@ -89,8 +89,9 @@ export function SyncPage() {
 
   // After an action swaps the view, focus goes to it (the forms focus their own field).
   useEffect(() => {
-    if (firstView.current) firstView.current = false
-    else if (view.name !== 'word' && view.name !== 'enter') viewRef.current?.focus()
+    if (shownView.current === view.name) return
+    shownView.current = view.name
+    if (view.name !== 'word' && view.name !== 'enter') viewRef.current?.focus()
   }, [view.name])
 
   // While a code is shown, ask the server whether it was used or ran out.
@@ -105,7 +106,6 @@ export function SyncPage() {
           if (cancelled) return
           if (s.claimed) {
             setView({ name: 'home' })
-            setMessage(SYNCING)
           } else if (s.expired) {
             setView({ name: 'code', code, expired: true })
             setMessage(RAN_OUT)
@@ -203,6 +203,12 @@ export function SyncPage() {
         <span className="w-10" aria-hidden />
       </header>
 
+      {/* Always rendered and visible, so it is in the accessibility tree before anything is announced into it. */}
+      <div role="status" className="mb-6 min-h-6">
+        {home && key && <p>{SYNCING}</p>}
+        {message && <p className="text-muted">{message}</p>}
+      </div>
+
       <div ref={viewRef} tabIndex={-1} className="outline-none">
         {home && !key && (
           <>
@@ -212,7 +218,6 @@ export function SyncPage() {
         )}
         {home && key && (
           <>
-            {message !== SYNCING && <p>{SYNCING}</p>}
             <p className="text-muted mt-1">
               {failing
                 ? "Couldn't reach the server. Will try again."
@@ -255,10 +260,6 @@ export function SyncPage() {
 
         {view.name === 'switch' && <p>This device will switch to the other device's sync. Your entries come along.</p>}
       </div>
-
-      <p role="status" className="text-muted mt-6 empty:hidden">
-        {message}
-      </p>
 
       <div className="text-muted mt-12 flex flex-wrap items-baseline gap-6">
         {home && (

@@ -260,3 +260,12 @@ test('leaving the page stops polling the code', async () => {
   })
   expect(polls()).toBe(before)
 })
+
+test('the status region is there and visible before any message', async () => {
+  renderSync()
+  await screen.findByText('Not syncing.')
+  const status = screen.getByRole('status')
+  expect(status).toBeVisible()
+  expect(status.className).not.toMatch(/hidden/)
+  expect(status).toBeEmptyDOMElement()
+})
