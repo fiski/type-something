@@ -11,13 +11,13 @@
     // A client-side router: /write/... and /history load the app, not a 404, on a refresh or a shared link.
     "not_found_handling": "single-page-application"
   },
-  // Branch builds run `wrangler preview`, which needs this block (it can stay empty).
   "d1_databases": [
     { "binding": "SYNC_DB", "database_name": "type-something-sync", "database_id": "TO-FILL" }
   ],
   "ratelimits": [
     { "name": "PAIR_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
   ],
+  // Branch builds run `wrangler preview`, which needs this block.
   "previews": {
     // Previews never touch real writing: their own database and setup word.
     "d1_databases": [

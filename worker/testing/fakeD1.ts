@@ -18,6 +18,11 @@ export function createFakeD1(): D1Database {
         return { results, success: true, meta: { changes: 0 } }
       },
       async run() {
+        // Like D1, a statement that reads (SELECT or RETURNING) hands its rows back in results.
+        if (/^\s*select|\breturning\b/i.test(sql)) {
+          const results = sqlite.prepare(sql).all(...params)
+          return { results, success: true, meta: { changes: results.length } }
+        }
         const info = sqlite.prepare(sql).run(...params)
         return { results: [], success: true, meta: { changes: Number(info.changes) } }
       },

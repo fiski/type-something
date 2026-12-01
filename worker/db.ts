@@ -64,15 +64,20 @@ export async function authenticate(request: Request, db: D1Database): Promise<st
 }
 
 export async function pull(db: D1Database, spaceId: string, since: number, limit: number) {
-  const { results } = await db
-    .prepare('SELECT rev, data FROM entries WHERE spaceId = ?1 AND rev > ?2 ORDER BY rev LIMIT ?3')
-    .bind(spaceId, since, limit + 1)
-    .all<{ rev: number; data: string }>()
+  // One batch is one transaction, so nextRev can never cover a push the entries
+  // query did not see (the client would otherwise skip that change for good).
+  const [rows, space] = await db.batch([
+    db
+      .prepare('SELECT rev, data FROM entries WHERE spaceId = ?1 AND rev > ?2 ORDER BY rev LIMIT ?3')
+      .bind(spaceId, since, limit + 1),
+    db.prepare('SELECT nextRev FROM spaces WHERE id = ?1').bind(spaceId),
+  ])
+  const results = rows.results as { rev: number; data: string }[]
+  const nextRev = (space.results[0] as { nextRev: number } | undefined)?.nextRev ?? 1
   const more = results.length > limit
   const page = results.slice(0, limit)
-  const space = await db.prepare('SELECT nextRev FROM spaces WHERE id = ?1').bind(spaceId).first<{ nextRev: number }>()
   // When paging, latestRev is where this page ends so the next pull continues from it.
-  const latestRev = more ? page[page.length - 1].rev : (space?.nextRev ?? 1) - 1
+  const latestRev = more ? page[page.length - 1].rev : nextRev - 1
   return {
     entries: page.map((row) => ({ rev: row.rev, data: JSON.parse(row.data) as EntryLike })),
     latestRev,
@@ -82,29 +87,27 @@ export async function pull(db: D1Database, spaceId: string, since: number, limit
 
 // Compare-and-set: the write only lands when the stored rev is the one the client
 // built on (baseRev null means "new", which never matches an existing row).
+// The rev is taken inside the transaction (RETURNING), never read back afterwards,
+// or another device's push could slip in between. A conflict may burn a rev; gaps are fine.
 export async function pushChange(db: D1Database, spaceId: string, change: Change): Promise<PushResult> {
   const id = change.data.id
-  const [insert] = await db.batch([
+  const [, upsert] = await db.batch([
+    db.prepare('UPDATE spaces SET nextRev = nextRev + 1 WHERE id = ?1').bind(spaceId),
     db
       .prepare(
         `INSERT INTO entries (spaceId, id, rev, data)
-         VALUES (?1, ?2, (SELECT nextRev FROM spaces WHERE id = ?1), ?3)
+         VALUES (?1, ?2, (SELECT nextRev - 1 FROM spaces WHERE id = ?1), ?3)
          ON CONFLICT (spaceId, id) DO UPDATE SET rev = excluded.rev, data = excluded.data
-         WHERE entries.rev = ?4`,
+         WHERE entries.rev = ?4
+         RETURNING rev`,
       )
       .bind(spaceId, id, JSON.stringify(change.data), change.baseRev),
-    // Only burn a rev when the write landed.
-    db
-      .prepare(
-        `UPDATE spaces SET nextRev = nextRev + 1
-         WHERE id = ?1 AND changes() > 0`,
-      )
-      .bind(spaceId),
   ])
+  const written = upsert.results[0] as { rev: number } | undefined
+  if (written) return { id, status: 'ok', rev: written.rev }
   const row = await db
     .prepare('SELECT rev, data FROM entries WHERE spaceId = ?1 AND id = ?2')
     .bind(spaceId, id)
     .first<{ rev: number; data: string }>()
-  if (insert.meta.changes > 0 && row) return { id, status: 'ok', rev: row.rev }
   return { id, status: 'conflict', rev: row?.rev ?? 0, data: JSON.parse(row?.data ?? 'null') as EntryLike }
 }

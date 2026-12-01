@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createSpace, ensureSchema, resetSchemaCache, spaceIdFromKey } from './db.ts'
+import { pushChange, createSpace, ensureSchema, resetSchemaCache, spaceIdFromKey } from './db.ts'
 import worker from './index.ts'
 import { testEnv } from './testing/fakeD1.ts'
 import type { Env } from './env.ts'
@@ -70,7 +70,7 @@ describe('sync endpoints', () => {
     })
     const got = await pulled('/api/sync?since=0')
     expect(got.entries).toEqual([{ rev: 2, data: { id: 'a', text: 'v2' } }])
-    expect(got.latestRev).toBe(2)
+    // The conflict may burn a rev, so only the entries are checked, not a dense latestRev.
   })
 
   it('push with baseRev null for an id that exists → conflict', async () => {
@@ -108,5 +108,63 @@ describe('sync endpoints', () => {
   it('non-/api path is passed to ASSETS', async () => {
     const res = await call('/history', {}, null)
     expect(await res.text()).toBe('asset')
+  })
+})
+
+// Wraps a D1 so a competing push can land right after a chosen read, which is
+// the only moment these races can happen.
+function withRace(db: D1Database, after: (sql: string) => Promise<void>): D1Database {
+  const wrap = (stmt: D1PreparedStatement, sql: string): D1PreparedStatement =>
+    ({
+      inner: stmt,
+      bind: (...v: unknown[]) => wrap(stmt.bind(...v), sql),
+      first: stmt.first.bind(stmt),
+      run: stmt.run.bind(stmt),
+      all: async () => {
+        const out = await stmt.all()
+        await after(sql)
+        return out
+      },
+    }) as unknown as D1PreparedStatement
+  return {
+    prepare: (sql: string) => wrap(db.prepare(sql), sql),
+    batch: async (stmts: { inner: D1PreparedStatement; sql?: string }[]) => {
+      const out = await db.batch(stmts.map((s) => s.inner))
+      await after('batch')
+      return out
+    },
+  } as unknown as D1Database
+}
+
+describe('races between devices', () => {
+  it('a successful push returns its own rev even if another device pushes right after', async () => {
+    const raw = env.SYNC_DB
+    const spaceId = await spaceIdFromKey(KEY)
+    let raced = false
+    env = { ...env, SYNC_DB: withRace(raw, async () => {
+      if (raced) return
+      raced = true
+      await pushChange(raw, spaceId, { data: { id: 'a', text: 'B' } as { id: string }, baseRev: 1 })
+    }) }
+    const res = await push([{ data: { id: 'a', text: 'A' }, baseRev: null }])
+    expect(await res.json()).toEqual({ results: [{ id: 'a', status: 'ok', rev: 1 }] })
+  })
+
+  it('pull never reports a latestRev beyond the entries it returned', async () => {
+    await push([{ data: { id: 'a' }, baseRev: null }])
+    const raw = env.SYNC_DB
+    const spaceId = await spaceIdFromKey(KEY)
+    let raced = false
+    env = { ...env, SYNC_DB: withRace(raw, async (sql) => {
+      if (raced || !(sql === 'batch' || /FROM entries/.test(sql))) return
+      raced = true
+      await pushChange(raw, spaceId, { data: { id: 'b' }, baseRev: null })
+    }) }
+    const got = await pulled('/api/sync?since=0')
+    expect(got.entries.map((e) => e.rev)).toEqual([1])
+    expect(got.latestRev).toBe(1)
+    // The next pull still gets the push that raced.
+    env = { ...env, SYNC_DB: raw }
+    expect((await pulled('/api/sync?since=1')).entries.map((e) => e.rev)).toEqual([2])
   })
 })
