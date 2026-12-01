@@ -1,11 +1,12 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import type { EntryMode } from '../db/db'
 import { hasWriting, latestUnfinished, requestPersistence } from '../db/entries'
 import { FontSwitch } from '../components/FontSwitch'
 import { HoverUnderline } from '../components/HoverUnderline'
 import { ThemeToggle } from '../components/ThemeToggle'
+import { SettingsPanel, WritingToggles } from '../components/WritingSettings'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { firstLine } from '../lib/words'
 
@@ -20,6 +21,13 @@ export function StartPage() {
   const started = useRef(false)
   const [focused, setFocused] = useState(false)
   const [composingNow, setComposingNow] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const box = useRef<HTMLTextAreaElement>(null)
+  // The slider in the settings panel takes focus while it is dragged; closing gives the keys back to the box.
+  const closeSettings = useCallback(() => {
+    setSettingsOpen(false)
+    box.current?.focus()
+  }, [])
   // The bar shows the box is ready for keys, until something is being typed into it. On a desktop it needs focus;
   // a phone cannot focus the box until it is tapped, so there the bar always invites that tap.
   const showBar = !composingNow && (focused || !wide)
@@ -54,6 +62,8 @@ export function StartPage() {
     if (!wide) return
     const keepFocus = (e: MouseEvent) => {
       if (e.target instanceof HTMLTextAreaElement) return
+      // The settings panel's slider needs its mousedown to be dragged.
+      if (e.target instanceof Element && e.target.closest('[role="dialog"]')) return
       e.preventDefault()
     }
     window.addEventListener('mousedown', keepFocus)
@@ -72,6 +82,27 @@ export function StartPage() {
           }`}
         >
           <FontSwitch />
+          <WritingToggles />
+          {/* The settings panel opens under the button that opened it. */}
+          <span className="relative text-sm">
+            <button
+              type="button"
+              aria-label="Writing settings"
+              aria-expanded={settingsOpen}
+              // The panel closes on any mousedown outside it. Keep this button's mousedown from reaching it,
+              // so a click here toggles the panel shut instead of closing and reopening it.
+              // That also keeps it from the page's keep-focus handler, so stop the focus move here: keys stay in the box.
+              onMouseDown={(e) => {
+                e.stopPropagation()
+                e.preventDefault()
+              }}
+              onClick={() => (settingsOpen ? closeSettings() : setSettingsOpen(true))}
+              className="group/underline hover:text-fg"
+            >
+              <HoverUnderline>Aa</HoverUnderline>
+            </button>
+            {settingsOpen && <SettingsPanel onClose={closeSettings} />}
+          </span>
           <ThemeToggle />
         </header>
       )}
@@ -86,6 +117,7 @@ export function StartPage() {
               />
             )}
             <textarea
+              ref={box}
               // A phone opens its keyboard only for a tap on the box itself, so there it waits for that tap.
               autoFocus={wide}
               onFocus={() => setFocused(true)}
