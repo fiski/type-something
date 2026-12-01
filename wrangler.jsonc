@@ -12,7 +12,7 @@
     "not_found_handling": "single-page-application"
   },
   "d1_databases": [
-    { "binding": "SYNC_DB", "database_name": "type-something-sync", "database_id": "TO-FILL" }
+    { "binding": "SYNC_DB", "database_name": "type-something-sync", "database_id": "f25c527d-6743-4898-a08d-396110d1a27c" }
   ],
   "triggers": { "crons": ["0 * * * *"] },
   "ratelimits": [
@@ -22,7 +22,7 @@
   "previews": {
     // Previews never touch real writing: their own database and setup word.
     "d1_databases": [
-      { "binding": "SYNC_DB", "database_name": "type-something-sync-preview", "database_id": "TO-FILL" }
+      { "binding": "SYNC_DB", "database_name": "type-something-sync-preview", "database_id": "ba651006-fe2a-4b24-8037-480c2798be38" }
     ],
     "vars": { "SYNC_SETUP_SECRET": "preview" }
   }
