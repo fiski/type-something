@@ -2,7 +2,7 @@
 
 Ideas from a review of the app on 2026-11-30, roughly in order of how much they matter.
 
-**Order from here (decided 2026-11-30):** 6, 7, 8, 9, then 5 (search) last. Sync comes after the list.
+**Order from here (decided 2026-11-30):** 6, 7, 8, 9, then 5 (search) last. Search was pulled forward on 2026-12-01. Sync comes after the list.
 
 ## Protecting people's writing
 
@@ -22,7 +22,9 @@ Ideas from a review of the app on 2026-11-30, roughly in order of how much they 
 - [x] **4. A read-only view of an entry.** Every entry opened in the editor, so rereading risked a stray keystroke.
       History now opens `/read/:id`: the prompt (if shown), the whole text, word count and when it was written,
       with Back and Edit.
-- [ ] **5. Search.** A plain substring filter, once there are a few dozen entries.
+- [x] **5. Search.** A box at the top of History filters by a plain case-insensitive substring of the text or
+      the visible prompt (never a hidden one). When the match is below the first line, the row shows it in context.
+      Escape clears it.
 - [ ] **6. Export as plain text or Markdown** as well as JSON: one `.md` per entry, or one long file.
 
 ## Smaller polish
