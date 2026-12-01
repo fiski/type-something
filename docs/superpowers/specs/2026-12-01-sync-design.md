@@ -123,8 +123,8 @@ mechanism rather than being a separate goal.
    the new space after "This device will switch to the other device's sync.
    Your entries come along." Its entries are sent to the new space.
 
-Abuse limits (*my call*): claims are limited per IP (e.g. 10 per 10 minutes)
-using a D1 counter or Cloudflare's rate-limiting binding. With about 10⁹ codes,
+Abuse limits (*my call*): claims and setup-word attempts are limited per IP
+(10 per minute) with Cloudflare's rate-limiting binding. With about 10⁹ codes,
 10-minute expiry and that limit, guessing is not practical.
 
 ### What the server stores (D1)
@@ -161,11 +161,14 @@ All endpoints are under `/api/sync`, on the same Worker, and need the bearer key
 ### On the device
 
 **What's tracked locally.** For each entry: the `rev` it was last synced at,
-and whether it has local changes not yet sent. *My call:* a new Dexie table
-(`syncState: id → { rev, dirty }`) in schema version 2, plus the space's
+and a fingerprint of the entry as it was then (everything but `updatedAt`).
+An entry needs sending when its fingerprint differs from the stored one, or
+when it has never been synced. *My call:* a new Dexie table
+(`syncState: id → { rev, fp }`) in schema version 2, plus the space's
 `lastRev`, rather than new fields on `Entry`. `Entry`, exports and backups stay
-unchanged. Every local write that changes an entry (save, delete, delete all,
-undo, import, the 30-day wipe) marks it dirty.
+unchanged. Comparing fingerprints catches every kind of local change (save,
+delete, delete all, undo, import, the 30-day wipe) without touching each of
+those code paths.
 
 **When it syncs:**
 - **Fetch:** on app load, and when the tab or app comes back to the front
@@ -211,14 +214,20 @@ the server copy is blanked too.
   `type-something-sync-preview` for branch preview builds, so trying sync on a
   preview never touches real writing. Previews use the preview database through
   the `previews` block in `wrangler.jsonc`.
-- Migrations live in `migrations/` and are applied by the Workers Builds deploy
-  command (`wrangler d1 migrations apply --remote` before deploy), for previews
-  and production alike.
+- The Worker creates its tables itself (`CREATE TABLE IF NOT EXISTS`, once
+  per Worker instance). There are no migration files and no change to the
+  Cloudflare build settings. A later schema change would add a real migration
+  step.
 - Creating the databases and setting `SYNC_SETUP_SECRET` happens before the
   first sync PR is merged. Claude can do it with `wrangler` if it's logged in;
   otherwise the owner runs the commands the plan lists.
-- Previews get their own setup secret, so the production word is never typed
-  into a preview.
+- Previews get their own setup word, a plain `vars` value in the `previews`
+  block (`preview`), so the production word is never typed into a preview.
+  Preview data is test data only.
+- Claude can't log in to Cloudflare on its own: the owner runs
+  `npx wrangler login` once, then Claude creates the databases, puts their ids
+  in `wrangler.jsonc`, generates the production setup word, sets it as a
+  secret, and tells the owner the word.
 
 ### Screens
 
@@ -280,7 +289,6 @@ the server" in this version.
 - Exact route names, JSON shapes beyond the above, and paging size for `GET`.
 - How the sync module is wired to the existing save, delete and import paths
   (one place that marks entries dirty is preferred over sprinkling it around).
-- Rate-limit mechanism (D1 counter or Cloudflare's binding).
 - Copy on the sync page beyond the sketches, and its styling within the
   existing look.
 - Cleanup of expired pairing codes.
