@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
-import { setWritingPrefs, useWritingPrefs, type FocusSetting } from '../lib/prefs'
+import { setWordCountShown, setWritingPrefs, useWordCountShown, useWritingPrefs, type FocusSetting } from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
 import { HoverUnderline } from './HoverUnderline'
 import { TextSizeSlider } from './TextSizeSlider'
@@ -24,6 +24,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** `showTextSize`: the size slider, on the desktop only for now (phones keep the default size). */
 export function WritingSettings({ showTextSize = false }: { showTextSize?: boolean }) {
   const [prefs] = useWritingPrefs()
+  const wordCount = useWordCountShown()
 
   return (
     <div className="text-fg">
@@ -66,6 +67,21 @@ export function WritingSettings({ showTextSize = false }: { showTextSize?: boole
         <p className="text-muted mt-1 text-sm">
           Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest.
         </p>
+      </Group>
+      <Group title="Word count">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={wordCount}
+          onClick={() => setWordCountShown(!wordCount)}
+          className="group/underline flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
+        >
+          <HoverUnderline>Show word count</HoverUnderline>
+          <span aria-hidden="true" className={`transition-opacity duration-150 ${wordCount ? 'opacity-100' : 'opacity-0'}`}>
+            ✓
+          </span>
+        </button>
+        <p className="text-muted mt-1 text-sm">Faint, and it fades with the other controls while you type.</p>
       </Group>
     </div>
   )

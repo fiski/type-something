@@ -1,13 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { getWritingPrefs, resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
+import { getWordCountShown, getWritingPrefs, resetWordCountForTests, resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
 import { SettingsPanel, SettingsSheet, WritingSettings, WritingToggles } from './WritingSettings'
 
 afterEach(() => {
   cleanup()
   localStorage.clear()
   resetWritingPrefsForTests()
+  resetWordCountForTests()
 })
 
 describe('WritingSettings', () => {
@@ -33,7 +34,7 @@ describe('WritingSettings', () => {
   it('has one Focus choice: no separate typewriter switch, and the new hint', () => {
     render(<WritingSettings />)
     expect(screen.queryByRole('switch', { name: 'Typewriter scrolling' })).toBeNull()
-    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByRole('switch', { name: /typewriter/i })).toBeNull()
     expect(
       screen.getByText("Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest."),
     ).toBeInTheDocument()
@@ -104,5 +105,17 @@ describe('WritingToggles', () => {
     expect(screen.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('word count is a switch, off at first, in both the panel and the sheet', async () => {
+    const panel = render(<SettingsPanel onClose={() => {}} />)
+    const toggle = screen.getByRole('switch', { name: 'Show word count' })
+    expect(toggle).toHaveAttribute('aria-checked', 'false')
+    await userEvent.click(toggle)
+    expect(getWordCountShown()).toBe(true)
+    expect(toggle).toHaveAttribute('aria-checked', 'true')
+    panel.unmount()
+    render(<SettingsSheet onClose={() => {}} />)
+    expect(screen.getByRole('switch', { name: 'Show word count' })).toHaveAttribute('aria-checked', 'true')
   })
 })

@@ -4,6 +4,9 @@ import {
   dimUnit,
   getFont,
   getTextSize,
+  getWordCountShown,
+  resetWordCountForTests,
+  setWordCountShown,
   resetTextSizeForTests,
   setTextSize,
   getWritingPrefs,
@@ -20,6 +23,7 @@ afterEach(() => {
   localStorage.clear()
   resetWritingPrefsForTests()
   resetFontForTests()
+  resetWordCountForTests()
 })
 
 test('defaults to duo and remembers a choice', () => {
@@ -116,4 +120,15 @@ test('text size defaults to 20, remembers a choice, and ignores sizes off the st
   resetTextSizeForTests()
   expect(getTextSize()).toBe(20)
   resetTextSizeForTests()
+})
+
+test('the word count is off until turned on, and remembered', () => {
+  expect(getWordCountShown()).toBe(false)
+  setWordCountShown(true)
+  expect(localStorage.getItem('ts.wordCount')).toBe('on')
+  resetWordCountForTests()
+  expect(getWordCountShown()).toBe(true)
+  setWordCountShown(false)
+  resetWordCountForTests()
+  expect(getWordCountShown()).toBe(false)
 })
