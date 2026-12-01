@@ -3,8 +3,7 @@ export type EntryLike = { id: string }
 
 export type Change = { data: EntryLike; baseRev: number | null }
 export type PushResult =
-  | { id: string; status: 'ok'; rev: number }
-  | { id: string; status: 'conflict'; rev: number; data: EntryLike }
+  { id: string; status: 'ok'; rev: number } | { id: string; status: 'conflict'; rev: number; data: EntryLike }
 
 let schemaReady: Promise<void> | undefined
 
@@ -139,11 +138,17 @@ export function normalizeCode(input: unknown): string | null {
   return `${flat.slice(0, 3)}-${flat.slice(3)}`
 }
 
+// The plaintext key must not outlive its code: null it the moment a code expires, and
+// delete the row itself once it is past the grace window.
+export async function sweepPairCodes(db: D1Database, now: number): Promise<void> {
+  await db.batch([
+    db.prepare('UPDATE pairCodes SET key = NULL WHERE expiresAt <= ?1 AND key IS NOT NULL').bind(now),
+    db.prepare('DELETE FROM pairCodes WHERE expiresAt < ?1').bind(now - PAIR_GRACE_MS),
+  ])
+}
+
 export async function createPairCode(db: D1Database, spaceId: string, key: string, now: number) {
-  await db
-    .prepare('DELETE FROM pairCodes WHERE expiresAt < ?1')
-    .bind(now - PAIR_GRACE_MS)
-    .run()
+  await sweepPairCodes(db, now)
   const expiresAt = now + PAIR_TTL_MS
   for (let attempt = 0; attempt < 10; attempt++) {
     const code = randomCode()
@@ -153,8 +158,9 @@ export async function createPairCode(db: D1Database, spaceId: string, key: strin
         .bind(code, spaceId, key, expiresAt)
         .run()
       return { code, expiresAt }
-    } catch {
-      // Primary-key collision with a live code: draw another.
+    } catch (error) {
+      // Only a primary-key collision means "draw another"; anything else is a real failure.
+      if (!/unique|primary key|constraint/i.test(String((error as Error)?.message ?? error))) throw error
     }
   }
   throw new Error('could not allocate a pairing code')

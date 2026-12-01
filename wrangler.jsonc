@@ -14,6 +14,7 @@
   "d1_databases": [
     { "binding": "SYNC_DB", "database_name": "type-something-sync", "database_id": "TO-FILL" }
   ],
+  "triggers": { "crons": ["0 * * * *"] },
   "ratelimits": [
     { "name": "PAIR_LIMITER", "namespace_id": "1001", "simple": { "limit": 10, "period": 60 } }
   ],

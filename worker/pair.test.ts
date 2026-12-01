@@ -148,4 +148,50 @@ describe('pairing', () => {
     const outer = await claim(code)
     expect([inner!.status, outer.status].sort()).toEqual([200, 404])
   })
+
+  async function liveKeys() {
+    const { results } = await env.SYNC_DB.prepare(
+      'SELECT code FROM pairCodes WHERE key IS NOT NULL AND expiresAt <= ?1',
+    )
+      .bind(now)
+      .run()
+    return results.length
+  }
+
+  it('key column is NULL right after a successful claim', async () => {
+    const { code } = await newCode()
+    await claim(code)
+    const row = await env.SYNC_DB.prepare('SELECT key FROM pairCodes WHERE code = ?1')
+      .bind(code)
+      .first<{ key: string | null }>()
+    expect(row!.key).toBeNull()
+  })
+
+  it('no expired row keeps its key after a pair, status or claim request', async () => {
+    for (const touch of [() => newCode(), () => status('AAA-AAA'), () => claim('AAA-AAA')]) {
+      const { code } = await newCode()
+      now += 10 * 60 * 1000
+      expect(await liveKeys()).toBeGreaterThan(0)
+      await touch()
+      expect(await liveKeys()).toBe(0)
+      expect((await status(code)).status).toBe(200) // still readable within the grace
+    }
+  })
+
+  it('scheduled nulls expired keys and deletes rows past the grace', async () => {
+    const { code } = await newCode()
+    now += 10 * 60 * 1000
+    await ensureSchema(env.SYNC_DB)
+    await worker.scheduled!({} as ScheduledController, env)
+    expect(await liveKeys()).toBe(0)
+    expect((await status(code)).status).toBe(200)
+    now += 61 * 60 * 1000
+    await worker.scheduled!({} as ScheduledController, env)
+    const { results } = await env.SYNC_DB.prepare('SELECT code FROM pairCodes').run()
+    expect(results).toHaveLength(0)
+  })
+
+  it('a malformed escape in the status path → 404, not 500', async () => {
+    expect((await status('%E0')).status).toBe(404)
+  })
 })

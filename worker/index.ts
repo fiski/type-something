@@ -9,6 +9,7 @@ import {
   pull,
   pushChange,
   spaceIdFromKey,
+  sweepPairCodes,
   type Change,
   type PushResult,
 } from './db.ts'
@@ -113,16 +114,26 @@ async function handleSpace(request: Request, env: Env): Promise<Response> {
   return json({ ok: true }, created ? 201 : 200)
 }
 
+function safeDecode(value: string): string | null {
+  try {
+    return decodeURIComponent(value)
+  } catch {
+    return null
+  }
+}
+
 async function handlePair(request: Request, env: Env, pathname: string): Promise<Response> {
   await ensureSchema(env.SYNC_DB)
   if (pathname === '/api/pair/claim') {
     if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405)
     if (await rateLimited(request, env)) return json({ error: 'rate limited' }, 429)
+    await sweepPairCodes(env.SYNC_DB, now(env))
     const code = normalizeCode((await readBody(request)).code)
     const key = code ? await claimPairCode(env.SYNC_DB, code, now(env)) : null
     return key ? json({ key }) : json({ error: 'not found' }, 404)
   }
 
+  await sweepPairCodes(env.SYNC_DB, now(env))
   const spaceId = await authenticate(request, env.SYNC_DB)
   if (!spaceId) return json({ error: 'unauthorized' }, 401)
 
@@ -131,7 +142,7 @@ async function handlePair(request: Request, env: Env, pathname: string): Promise
     return json(await createPairCode(env.SYNC_DB, spaceId, bearer(request)!, now(env)))
   }
 
-  const code = normalizeCode(decodeURIComponent(pathname.slice('/api/pair/'.length)))
+  const code = normalizeCode(safeDecode(pathname.slice('/api/pair/'.length)))
   if (request.method !== 'GET') return json({ error: 'method not allowed' }, 405)
   const status = code ? await pairStatus(env.SYNC_DB, spaceId, code, now(env)) : null
   return status ? json(status) : json({ error: 'not found' }, 404)
@@ -145,5 +156,10 @@ export default {
     if (pathname === '/api/pair' || pathname.startsWith('/api/pair/')) return handlePair(request, env, pathname)
     if (pathname.startsWith('/api/')) return json({ error: 'not found' }, 404)
     return env.ASSETS.fetch(request)
+  },
+  // Cron Trigger: bounds a plaintext key's life to about an hour past expiry even if nobody pairs again.
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await ensureSchema(env.SYNC_DB)
+    await sweepPairCodes(env.SYNC_DB, now(env))
   },
 }
