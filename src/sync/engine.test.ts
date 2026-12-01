@@ -277,12 +277,20 @@ describe('sync engine', () => {
   it('a second leave trigger still sends, even while the first is out', async () => {
     setSyncKey(KEY)
     await saveEntry(entry('a', 'first'))
-    pushOnLeave()
-    await saveEntry(entry('b', 'second'))
+    // While the first push is out, more words are saved and the page fires its second leave event.
+    server.beforeNextPost(async () => {
+      await saveEntry(entry('b', 'second'))
+      pushOnLeave()
+      await vi.waitFor(() => expect(fetch).toHaveBeenCalledTimes(2))
+    })
     pushOnLeave()
     await vi.waitFor(() => expect(server.posts()).toHaveLength(2))
     await server.settled()
-    expect(server.posts()[1].body).toContain('second')
+    const bodies = server.posts().map((p) => p.body!)
+    const second = bodies.find((b) => b.includes('second'))!
+    expect(second).toBeDefined()
+    // Only what the first one wasn't already carrying.
+    expect(second).not.toContain('"first"')
   })
 
   it('a round that finds the same content leaves the entry alone (no rewrite, no ts:synced)', async () => {
@@ -389,6 +397,62 @@ describe('sync engine', () => {
     await syncNow()
     expect((await server.phone.all()).get('a')?.data.text).toBe('after')
   })
+  /**
+   * The page went away after its leave push reached the server but before the answer came back, the next round
+   * failed, and then they edited. The leave push's copy coming back must count as this device's own.
+   */
+  async function leavePushLostThenEdit(sent: string, edited: string) {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'hello world'))
+    await syncNow()
+    await saveEntry({ ...(await db.entries.get('a'))!, text: sent })
+    server.loseResponses(true)
+    pushOnLeave()
+    await vi.waitFor(() => expect(server.posts()).toHaveLength(2))
+    await server.settled()
+    server.loseResponses(false)
+    expect((await server.phone.all()).get('a')!.data.text).toBe(sent)
+
+    server.setOffline(true)
+    await syncNow()
+    server.setOffline(false)
+    await saveEntry({ ...(await db.entries.get('a'))!, text: edited })
+
+    await syncNow()
+
+    expect(texts(await listEntries())).toEqual([edited])
+    expect([...(await server.phone.all()).values()].map((r) => r.data.text)).toEqual([edited])
+    expect((await server.phone.all()).get('a')!.data.text).toBe(edited)
+  }
+
+  it('its own leave push coming back is not taken for another edit: a middle edit is not forked', async () => {
+    await leavePushLostThenEdit('hello there world', 'hello there big world')
+  })
+
+  it('its own leave push coming back is not taken for another edit: a trailing deletion is not undone', async () => {
+    await leavePushLostThenEdit('hello world and more', 'hello world and')
+  })
+
+  it('a leave push whose answer arrives is recorded: the next round sends nothing', async () => {
+    setSyncKey(KEY)
+    await saveEntry(entry('a', 'sent on leaving'))
+    pushOnLeave()
+    await vi.waitFor(() => expect(server.posts()).toHaveLength(1))
+    await server.settled()
+    await vi.waitFor(async () => expect((await db.syncState.get('a'))?.rev).toBeGreaterThan(0))
+  })
+
+  it('a second leave trigger while the first is out does not send the same entries again', async () => {
+    setSyncKey(KEY)
+    const words = 'word '.repeat(300)
+    await db.entries.bulkPut(Array.from({ length: 100 }, (_, i) => entry(`e${i}`, `${i} ${words}`)))
+    pushOnLeave()
+    pushOnLeave()
+    await sleep(50)
+    await server.settled()
+    expect(server.posts()).toHaveLength(1)
+  })
+
   it("another device's undo of a delete brings the entry back here", async () => {
     setSyncKey(KEY)
     const [first] = await server.phone.push([{ data: entry('x', 'restore me'), baseRev: null }])

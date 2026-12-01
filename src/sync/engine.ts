@@ -3,7 +3,15 @@ import { db, type Entry, type SyncState } from '../db/db'
 import * as api from './api'
 import { fingerprint } from './fingerprint'
 import { resolve } from './resolve'
-import { getSyncKey, markFailing, markSynced, setSyncKey } from './state'
+import {
+  forgetLeavePush,
+  getSyncKey,
+  leavePushFingerprints,
+  markFailing,
+  markSynced,
+  rememberLeavePush,
+  setSyncKey,
+} from './state'
 
 /** A leave push must fit the browser's keepalive budget (64 KB for everything in flight), with room to spare. */
 const LEAVE_LIMIT_BYTES = 60 * 1024
@@ -16,7 +24,7 @@ const RETURN_DEBOUNCE_MS = 250
  * Whether an entry has changes the server hasn't got: it was never synced, or it changed since (its fingerprint
  * differs). Never-synced tombstones count too. For an id the server has never seen, it just stores the tombstone.
  * If a leave push already sent the entry without recording it, the server answers with a conflict, which
- * applyRemote settles (an edit beats a delete).
+ * applyRemote recognises as this device's own copy.
  */
 function isUnsynced(entry: Entry, state: SyncState | undefined): boolean {
   return !state || fingerprint(entry) !== state.fp
@@ -49,6 +57,16 @@ async function applyRemote(remote: Entry, rev: number, changed: Set<string>): Pr
     // Same content (typically this device's own leave push coming back): just record it. Rewriting the row would
     // bump updatedAt and make an open editor think someone else changed it.
     await db.syncState.put({ id: remote.id, rev, fp: fingerprint(remote) })
+    forgetLeavePush(remote.id)
+    return
+  }
+  const remoteFp = fingerprint(remote)
+  if (local && leavePushFingerprints(remote.id).includes(remoteFp)) {
+    // A leave push from this device whose answer never came back (the page was gone, or the next round failed).
+    // It is not another device's edit: build on it, and whatever changed here since goes out with baseRev rev.
+    // Taken for someone else's, resolve would fork a middle edit or undo a trailing deletion.
+    await db.syncState.put({ id: remote.id, rev, fp: remoteFp })
+    forgetLeavePush(remote.id)
     return
   }
   if (local && local.deletedAt !== undefined && remote.deletedAt === undefined && isUnsynced(local, state)
@@ -134,6 +152,9 @@ async function pushAll(key: string, changed: Set<string>): Promise<void> {
           if (!state || state.rev < result.rev) {
             await db.syncState.put({ id: result.id, rev: result.rev, fp: fingerprint(data) })
           }
+          // The server moved past anything a leave push sent for it: such a push either landed before (and this
+          // would have conflicted) or answers with a conflict.
+          forgetLeavePush(result.id)
         } else if (result.data) {
           // Someone else got there first. Settle it like a pulled copy; whatever is left to send goes next round.
           await applyRemote(result.data, result.rev, changed)
@@ -186,11 +207,17 @@ async function idle(): Promise<void> {
   while (running || queued) await (queued ?? running)?.catch(() => {})
 }
 
+/** What leave pushes still out are carrying (id and fingerprint), and their size: they share one keepalive budget. */
+const leaving = new Set<string>()
+let leavingBytes = 0
+const leaveKey = (id: string, fp: string) => `${id}\n${fp}`
+
 /**
  * Sends what it can as the page goes away. keepalive lets the request outlive the page, within a small budget, so it
- * sends as many unsynced entries as fit. It records nothing: the next round finds the same content on the server and
- * just marks the entry synced. Every trigger sends: a second one (hidden, then pagehide) is cheap and may carry words
- * saved in between.
+ * sends as many unsynced entries as fit. Before it goes, the fingerprint of each entry is stored, so a later round
+ * that pulls one of them back knows it as this device's own; if the answer arrives, it is recorded like a round's.
+ * A second trigger (hidden, then pagehide) sends only what the pushes still out aren't carrying, such as words saved
+ * in between, within what is left of the budget.
  */
 export function pushOnLeave(): void {
   const key = getSyncKey()
@@ -201,21 +228,53 @@ export function pushOnLeave(): void {
 }
 
 async function leavePush(key: string): Promise<void> {
+  const changes: api.Change[] = []
+  const sent: { id: string; fp: string }[] = []
+  let bytes = 0
   try {
-    const changes: api.Change[] = []
     const encoder = new TextEncoder()
-    let bytes = encoder.encode(JSON.stringify({ changes: [] })).byteLength
+    bytes = encoder.encode(JSON.stringify({ changes: [] })).byteLength
+    // Nothing awaits between this read and the send, so a second leave push sees what this one claims.
     for (const change of await unsyncedChanges()) {
       if (changes.length === api.PUSH_LIMIT) break
+      const fp = fingerprint(change.data)
+      if (leaving.has(leaveKey(change.data.id, fp))) continue
       const size = encoder.encode(JSON.stringify(change)).byteLength + (changes.length > 0 ? 1 : 0)
       // One that doesn't fit is skipped, not a stop: smaller ones after it may still go.
-      if (bytes + size > LEAVE_LIMIT_BYTES) continue
+      if (leavingBytes + bytes + size > LEAVE_LIMIT_BYTES) continue
       changes.push(change)
+      sent.push({ id: change.data.id, fp })
       bytes += size
     }
-    if (changes.length > 0) await api.push(key, changes, { keepalive: true })
+    if (changes.length === 0 || getSyncKey() !== key) return
+    rememberLeavePush(sent)
+    for (const { id, fp } of sent) leaving.add(leaveKey(id, fp))
+    leavingBytes += bytes
   } catch {
     // The next round sends it.
+    return
+  }
+  try {
+    const results = await api.push(key, changes, { keepalive: true })
+    ensureKey(key)
+    const byId = new Map(sent.map((s) => [s.id, s.fp]))
+    await db.transaction('rw', db.entries, db.syncState, async () => {
+      for (const result of results) {
+        const fp = byId.get(result.id)
+        if (fp === undefined) continue
+        if (result.status === 'ok') {
+          const state = await db.syncState.get(result.id)
+          if (!state || state.rev < result.rev) await db.syncState.put({ id: result.id, rev: result.rev, fp })
+        }
+        // Recorded, or refused (it never landed, so it can't come back): either way, nothing left to recognise.
+        forgetLeavePush(result.id, fp)
+      }
+    })
+  } catch {
+    // No answer: the stored fingerprints let the next round recognise what landed.
+  } finally {
+    for (const { id, fp } of sent) leaving.delete(leaveKey(id, fp))
+    leavingBytes -= bytes
   }
 }
 

@@ -19,6 +19,8 @@ export async function fakeServer(key: string) {
   const requests: SeenRequest[] = []
   const inFlight = new Set<Promise<unknown>>()
   let offline = false
+  // The request reaches the server, but the answer never gets back (a page closed before its keepalive returned).
+  let loseResponses = false
   // Runs once, just before the next POST reaches the server: another device's write landing mid-round.
   let beforeNextPost: (() => Promise<unknown>) | null = null
 
@@ -37,7 +39,9 @@ export async function fakeServer(key: string) {
         keepalive: init.keepalive === true,
         body: typeof init.body === 'string' ? init.body : null,
       })
-      return worker.fetch(request, env)
+      const response = await worker.fetch(request, env)
+      if (loseResponses) throw new TypeError('Failed to fetch')
+      return response
     })()
     inFlight.add(done)
     void done.catch(() => {}).finally(() => inFlight.delete(done))
@@ -82,6 +86,9 @@ export async function fakeServer(key: string) {
     },
     setOffline(value: boolean) {
       offline = value
+    },
+    loseResponses(value: boolean) {
+      loseResponses = value
     },
     /** Waits until no request is in flight (for fire-and-forget pushes). */
     async settled() {
