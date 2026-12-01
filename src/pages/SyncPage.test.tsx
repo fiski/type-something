@@ -190,9 +190,45 @@ test('Stop syncing on this device forgets the key and keeps entries', async () =
   markSynced(Date.now())
   renderSync()
   await user.click(await screen.findByRole('button', { name: 'Stop syncing on this device' }))
+  expect(await screen.findByText('Stop syncing on this device? Your entries stay here.')).toBeInTheDocument()
+  expect(getSyncKey()).toBe(KEY)
+  await user.click(screen.getByRole('button', { name: 'Stop syncing' }))
   expect(await screen.findByText('Not syncing.')).toBeInTheDocument()
   expect(getSyncKey()).toBeNull()
   expect((await listEntries()).map((e) => e.text)).toEqual(['from here'])
+})
+
+test('Stop syncing asks first; Cancel keeps it syncing', async () => {
+  const user = userEvent.setup()
+  setSyncKey(KEY)
+  renderSync()
+  await user.click(await screen.findByRole('button', { name: 'Stop syncing on this device' }))
+  await user.click(await screen.findByRole('button', { name: 'Cancel' }))
+  expect(await screen.findByText('Syncing with your other devices.')).toBeInTheDocument()
+  expect(getSyncKey()).toBe(KEY)
+})
+
+test("once its code is claimed, this device syncs soon after, so the other device's entries arrive", async () => {
+  setSyncKey(KEY)
+  vi.useFakeTimers({
+    toFake: ['setInterval', 'clearInterval', 'setTimeout', 'clearTimeout'],
+    shouldAdvanceTime: true,
+  })
+  const user = userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) })
+  renderSync()
+  await user.click(await screen.findByRole('button', { name: 'Add another device' }))
+  const code = (await screen.findByText(CODE)).textContent!
+  await fetch('/api/pair/claim', { method: 'POST', body: JSON.stringify({ code }) })
+  // The other device joins and sends what it has.
+  await server.phone.push([{ data: entry('p', 'from the phone'), baseRev: null }])
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3100)
+  })
+  await screen.findByText('Syncing with your other devices.')
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(3100)
+  })
+  await waitFor(async () => expect((await listEntries()).map((e) => e.text)).toEqual(['from the phone']))
 })
 
 test('syncing shows when it last synced; failing shows the server line', async () => {

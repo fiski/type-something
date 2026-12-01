@@ -4,10 +4,12 @@ import { Link } from 'react-router'
 import { HoverUnderline } from '../components/HoverUnderline'
 import { relativeTime } from '../lib/dates'
 import { ApiError, claimCode, codeStatus, createSpace, requestCode } from '../sync/api'
-import { joinSpace, leaveSpace } from '../sync/engine'
+import { joinSpace, leaveSpace, syncNow } from '../sync/engine'
 import { getSyncKey, useSyncStatus } from '../sync/state'
 
 const POLL_MS = 3000
+/** After the other device claims the code, give its first push time to land, then fetch what it sent. */
+const AFTER_CLAIM_MS = 3000
 const SYNCING = 'Syncing with your other devices.'
 const RAN_OUT = 'That code ran out. Make a new one.'
 const TOO_MANY = 'Too many tries. Wait a minute and try again.'
@@ -32,6 +34,7 @@ type View =
   | { name: 'enter' }
   | { name: 'code'; code: string; expired: boolean }
   | { name: 'switch'; key: string }
+  | { name: 'stop' }
 
 function Action({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
@@ -81,6 +84,9 @@ export function SyncPage() {
   const busyRef = useRef(false)
   const code = view.name === 'code' && !view.expired ? view.code : null
 
+  const afterClaim = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(afterClaim.current), [])
+
   // "Last synced" moves on while the page stays open.
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30_000)
@@ -106,6 +112,10 @@ export function SyncPage() {
           if (cancelled) return
           if (s.claimed) {
             setView({ name: 'home' })
+            // Without this, the other device's entries would only arrive at the next focus or Done here.
+            // Outlives this effect (the view change ends it), so it is cleared only when the page goes.
+            clearTimeout(afterClaim.current)
+            afterClaim.current = setTimeout(() => void syncNow(), AFTER_CLAIM_MS)
           } else if (s.expired) {
             setView({ name: 'code', code, expired: true })
             setMessage(RAN_OUT)
@@ -259,6 +269,7 @@ export function SyncPage() {
         )}
 
         {view.name === 'switch' && <p>This device will switch to the other device's sync. Your entries come along.</p>}
+        {view.name === 'stop' && <p>Stop syncing on this device? Your entries stay here.</p>}
       </div>
 
       <div className="text-muted mt-12 flex flex-wrap items-baseline gap-6">
@@ -274,7 +285,7 @@ export function SyncPage() {
             >
               I have a code
             </Action>
-            {key && <Action onClick={() => void leaveSpace()}>Stop syncing on this device</Action>}
+            {key && <Action onClick={() => setView({ name: 'stop' })}>Stop syncing on this device</Action>}
           </>
         )}
         {view.name === 'code' && view.expired && <Action onClick={startPairing}>Make a new code</Action>}
@@ -288,6 +299,17 @@ export function SyncPage() {
             }
           >
             Switch
+          </Action>
+        )}
+        {view.name === 'stop' && (
+          <Action
+            onClick={() => {
+              setView({ name: 'home' })
+              // The key is forgotten at once; if clearing the old sync state fails, joining a space clears it again.
+              void leaveSpace().catch(() => {})
+            }}
+          >
+            Stop syncing
           </Action>
         )}
         {!home && <Action onClick={reset}>Cancel</Action>}

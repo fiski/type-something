@@ -14,6 +14,8 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
         navigateFallback: '/index.html',
+        // The sync API is the Worker's, never the app shell: a navigation there must reach the network.
+        navigateFallbackDenylist: [/^\/api\//],
       },
       manifest: {
         name: 'type something',
