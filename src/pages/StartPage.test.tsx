@@ -188,6 +188,31 @@ describe('on a desktop with a mouse', () => {
     expect(within(controls).getByRole('button', { name: 'Duo' })).toBeInTheDocument()
     expect(within(controls).getByRole('button', { name: /switch to (light|dark) theme/i })).toBeInTheDocument()
   })
+
+  test('the top bar holds the Focus toggle, which turns focus on and off', async () => {
+    renderAt()
+    const controls = await screen.findByTestId('controls')
+    const focus = within(controls).getByRole('button', { name: 'Focus' })
+    const before = focus.getAttribute('aria-pressed')
+    await userEvent.click(focus)
+    expect(focus).not.toHaveAttribute('aria-pressed', before!)
+    expect(screen.getByRole('textbox', { name: 'Just start typing something' })).toHaveFocus()
+  })
+
+  test('Aa opens the writing settings and closes them again, keys back in the box', async () => {
+    renderAt()
+    const controls = await screen.findByTestId('controls')
+    const box = screen.getByRole('textbox', { name: 'Just start typing something' })
+    const aa = within(controls).getByRole('button', { name: 'Writing settings' })
+    await userEvent.click(aa)
+    const panel = screen.getByRole('dialog', { name: 'Writing settings' })
+    expect(within(panel).getByRole('slider', { name: 'Text size' })).toBeInTheDocument()
+    expect(within(panel).getByRole('radiogroup', { name: 'Focus' })).toBeInTheDocument()
+    expect(box).toHaveFocus()
+    await userEvent.click(aa)
+    expect(screen.queryByRole('dialog', { name: 'Writing settings' })).toBeNull()
+    expect(box).toHaveFocus()
+  })
 })
 
 test('on a phone, there is no top bar on the start screen', async () => {
