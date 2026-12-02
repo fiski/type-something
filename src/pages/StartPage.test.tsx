@@ -13,7 +13,7 @@ function renderAt(path = '/') {
 
 test('shows the two ways in and a link to history', async () => {
   renderAt()
-  expect(await screen.findByRole('heading', { name: 'type something' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'scribodie' })).toBeInTheDocument()
   expect(screen.getByRole('textbox', { name: 'Just type something' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Give me something to type about' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'History' })).toHaveAttribute('href', '/history')
@@ -52,7 +52,7 @@ test('no Continue link without an unfinished entry', async () => {
   await saveEntry({ ...d, text: 'done already' })
   await markFinished(d.id)
   renderAt()
-  await screen.findByRole('heading', { name: 'type something' })
+  await screen.findByRole('heading', { name: 'scribodie' })
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('link', { name: /continue/i })).not.toBeInTheDocument()
 })
@@ -161,7 +161,7 @@ test('on a desktop, a click anywhere else on the page leaves the box focused', a
   expect(box).toHaveFocus()
   await userEvent.click(document.body)
   expect(box).toHaveFocus()
-  await userEvent.click(screen.getByRole('heading', { name: 'type something' }))
+  await userEvent.click(screen.getByRole('heading', { name: 'scribodie' }))
   expect(box).toHaveFocus()
   await userEvent.click(screen.getByRole('button', { name: /Switch to / }))
   expect(box).toHaveFocus()
@@ -218,7 +218,7 @@ describe('on a desktop with a mouse', () => {
 
 test('on a phone, there is no top bar on the start screen', async () => {
   renderAt()
-  await screen.findByRole('heading', { name: 'type something' })
+  await screen.findByRole('heading', { name: 'scribodie' })
   expect(screen.queryByTestId('controls')).toBeNull()
 })
 

@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router'
 import { routes } from './routes'
 
 test.each([
-  ['/', /type something/i],
+  ['/', /scribodie/i],
   ['/history', /history/i],
   ['/write/abc?mode=free', /write/i],
   ['/sync', /sync/i],

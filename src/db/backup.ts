@@ -3,11 +3,12 @@ import { entriesToMarkdown, localDateKey } from '../lib/markdown'
 import { markdownBlob } from '../lib/download'
 import { listEntries } from './entries'
 
+// `app` is the backup format's id, not the display name: it stays 'type-something' so old and new backups import everywhere.
 export type ExportFile = { app: 'type-something'; version: 1; exportedAt: number; entries: Entry[] }
 
 export class ImportError extends Error {
   constructor() {
-    super("This file isn't a type something backup.")
+    super("This file isn't a scribodie backup.")
     this.name = 'ImportError'
   }
 }
@@ -89,7 +90,7 @@ export function mergeEntries(local: Entry[], incoming: Entry[], newId: () => str
 export async function exportAll(now: number = Date.now()): Promise<{ filename: string; blob: Blob }> {
   const file = buildExport(await listEntries(), now)
   return {
-    filename: `type-something-${localDateKey(now)}.json`,
+    filename: `scribodie-${localDateKey(now)}.json`,
     blob: new Blob([JSON.stringify(file, null, 2)], { type: 'application/json' }),
   }
 }
@@ -97,7 +98,7 @@ export async function exportAll(now: number = Date.now()): Promise<{ filename: s
 /** Everything readable as one Markdown file. Not a backup: Import only reads the JSON. */
 export async function exportMarkdown(now: number = Date.now()): Promise<{ filename: string; blob: Blob }> {
   return {
-    filename: `type-something-${localDateKey(now)}.md`,
+    filename: `scribodie-${localDateKey(now)}.md`,
     blob: markdownBlob(entriesToMarkdown(await listEntries())),
   }
 }

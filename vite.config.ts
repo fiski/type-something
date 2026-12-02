@@ -18,8 +18,8 @@ export default defineConfig({
         navigateFallbackDenylist: [/^\/api\//],
       },
       manifest: {
-        name: 'type something',
-        short_name: 'type something',
+        name: 'scribodie',
+        short_name: 'scribodie',
         start_url: '/',
         display: 'standalone',
         theme_color: '#F7F7F7',
