@@ -127,3 +127,58 @@ test('Escape closes the browser without changing anything', async () => {
   expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   expect(onChange).not.toHaveBeenCalled()
 })
+
+async function openBrowse() {
+  setup(prompted())
+  await userEvent.click(within(await openMenu()).getByRole('button', { name: 'Browse all…' }))
+  return screen.getByRole('dialog', { name: 'All prompts' })
+}
+const promptButtons = (dialog: HTMLElement) =>
+  within(dialog).queryAllByRole('button', { name: (n) => PROMPTS.some((p) => p.text === n) })
+const searchBox = (dialog: HTMLElement) => within(dialog).getByRole('searchbox', { name: 'Search prompts' })
+const filters = (dialog: HTMLElement) => within(dialog).getByRole('group', { name: 'Categories' })
+
+test('search narrows the list to prompts containing the text, ignoring case', async () => {
+  const dialog = await openBrowse()
+  await userEvent.type(searchBox(dialog), 'TRUST')
+  const expected = PROMPTS.filter((p) => p.text.toLowerCase().includes('trust'))
+  expect(expected.length).toBeGreaterThan(1)
+  expect(promptButtons(dialog).map((b) => b.textContent)).toEqual(expected.map((p) => p.text))
+})
+
+test('a search with no matches says so', async () => {
+  const dialog = await openBrowse()
+  await userEvent.type(searchBox(dialog), 'zzqx')
+  expect(promptButtons(dialog)).toHaveLength(0)
+  expect(within(dialog).getByText('Nothing matches "zzqx".')).toBeInTheDocument()
+})
+
+test('a category filter shows only that category, and All shows everything again', async () => {
+  const dialog = await openBrowse()
+  expect(within(filters(dialog)).getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true')
+  await userEvent.click(within(filters(dialog)).getByRole('button', { name: CATEGORY_LABELS.memory }))
+  expect(within(filters(dialog)).getByRole('button', { name: CATEGORY_LABELS.memory })).toHaveAttribute('aria-pressed', 'true')
+  expect(promptButtons(dialog)).toHaveLength(PROMPTS.filter((p) => p.category === 'memory').length)
+  expect(within(dialog).queryByRole('heading', { name: CATEGORY_LABELS.question })).not.toBeInTheDocument()
+  await userEvent.click(within(filters(dialog)).getByRole('button', { name: 'All' }))
+  expect(promptButtons(dialog)).toHaveLength(PROMPTS.length)
+})
+
+test('search and category filter combine', async () => {
+  const dialog = await openBrowse()
+  await userEvent.click(within(filters(dialog)).getByRole('button', { name: CATEGORY_LABELS.memory }))
+  await userEvent.type(searchBox(dialog), 'fear')
+  const expected = PROMPTS.filter((p) => p.category === 'memory' && p.text.toLowerCase().includes('fear'))
+  expect(expected.length).toBeGreaterThan(0)
+  expect(promptButtons(dialog).map((b) => b.textContent)).toEqual(expected.map((p) => p.text))
+})
+
+test('Escape in a filled search clears it first, then closes', async () => {
+  const dialog = await openBrowse()
+  await userEvent.type(searchBox(dialog), 'trust')
+  await userEvent.keyboard('{Escape}')
+  expect(searchBox(dialog)).toHaveValue('')
+  expect(screen.getByRole('dialog', { name: 'All prompts' })).toBeInTheDocument()
+  await userEvent.keyboard('{Escape}')
+  expect(screen.queryByRole('dialog', { name: 'All prompts' })).not.toBeInTheDocument()
+})
