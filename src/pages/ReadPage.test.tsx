@@ -18,6 +18,14 @@ function renderAt(path: string) {
   return router
 }
 
+test('the footer says when it was last edited, if that was over an hour after it was started', async () => {
+  const created = new Date(2026, 10, 26, 9, 5).getTime()
+  await saveEntry({ ...newDraft('free', created, 'a'), text: 'one two' }, created)
+  await saveEntry({ ...newDraft('free', created, 'a'), text: 'one two three four' }, new Date(2026, 10, 27, 10).getTime())
+  renderAt('/read/a')
+  expect(await screen.findByText('4 words · Yesterday, 09:05 · edited Today, 10:00')).toBeInTheDocument()
+})
+
 test('shows the whole text, the visible prompt, word count and when, with nothing to type into', async () => {
   const created = new Date(2026, 10, 26, 9, 5).getTime()
   await saveEntry(

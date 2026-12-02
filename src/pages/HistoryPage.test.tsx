@@ -51,6 +51,19 @@ test('a row shows the first line, word count and visible prompt, and opens the e
   expect(screen.queryByText('A hidden prompt')).not.toBeInTheDocument()
 })
 
+test('a row shows when it was started, and when it was last edited if that was over an hour later', async () => {
+  await add('a', 'started yesterday', new Date(2026, 10, 26, 8))
+  await saveEntry({ ...(await getEntry('a'))!, text: 'started yesterday, edited today' }, new Date(2026, 10, 27, 9, 10).getTime())
+  await add('b', 'one sitting', new Date(2026, 10, 27, 8))
+  await saveEntry({ ...(await getEntry('b'))!, text: 'one sitting, still going' }, new Date(2026, 10, 27, 8, 40).getTime())
+  await add('c', 'from before', new Date(2026, 10, 27, 7), { editedAt: undefined })
+  renderHistory()
+  const meta = async (name: RegExp) => (await screen.findByRole('link', { name })).closest('li')!.querySelector('p')!.textContent
+  expect(await meta(/started yesterday/)).toBe('08:00 · edited Today, 09:10 · 4 words')
+  expect(await meta(/one sitting/)).toBe('08:00 · 4 words')
+  expect(await meta(/from before/)).toBe('07:00 · 2 words')
+})
+
 test('delete tombstones the entry without asking, and Undo brings it back', async () => {
   await add('a', 'keep me', new Date(2026, 10, 27, 8))
   renderHistory()
