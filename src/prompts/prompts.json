@@ -115,6 +115,51 @@
     "text": "What shapes you?"
   },
   {
+    "id": "do-you-have-any-good-stress-in",
+    "category": "question",
+    "text": "Do you have any good stress in your life?"
+  },
+  {
+    "id": "what-do-you-do-when-you-want",
+    "category": "question",
+    "text": "What do you do when you want to forget?"
+  },
+  {
+    "id": "what-in-your-life-needs-maintenance",
+    "category": "question",
+    "text": "What in your life needs maintenance?"
+  },
+  {
+    "id": "do-you-need-what-you-want",
+    "category": "question",
+    "text": "Do you need what you want?"
+  },
+  {
+    "id": "what-do-you-know-that-is-unknown",
+    "category": "question",
+    "text": "What do you know that is unknown to you?"
+  },
+  {
+    "id": "what-hill-wont-you-climb",
+    "category": "question",
+    "text": "What hill won't you climb?"
+  },
+  {
+    "id": "do-you-fight-for-risks",
+    "category": "question",
+    "text": "Do you fight for risks?"
+  },
+  {
+    "id": "how-are-you-today",
+    "category": "question",
+    "text": "How are you today?"
+  },
+  {
+    "id": "do-you-trust-yourself",
+    "category": "question",
+    "text": "Do you trust yourself?"
+  },
+  {
     "id": "describe-a-meal-you-still-remember",
     "category": "memory",
     "text": "Describe a meal you still remember."
@@ -215,6 +260,16 @@
     "text": "When did you do something even though you were afraid?"
   },
   {
+    "id": "write-about-a-mistake-you-have-made",
+    "category": "memory",
+    "text": "Write about a mistake you have made."
+  },
+  {
+    "id": "when-did-you-last-have-a-revelation",
+    "category": "memory",
+    "text": "When did you last have a revelation?"
+  },
+  {
     "id": "what-did-you-notice-on-the-way",
     "category": "observation",
     "text": "What did you notice on the way here?"
@@ -298,6 +353,11 @@
     "id": "what-colours-have-you-seen-most-today",
     "category": "observation",
     "text": "What colours have you seen most today?"
+  },
+  {
+    "id": "where-are-you-now",
+    "category": "observation",
+    "text": "Where are you now?"
   },
   {
     "id": "imagine-waking-up-in-a-city-youve",
@@ -470,6 +530,11 @@
     "text": "Write about a sound that makes you feel at ease."
   },
   {
+    "id": "what-are-you-thankful-for",
+    "category": "gratitude",
+    "text": "What are you thankful for?"
+  },
+  {
     "id": "what-is-an-underrated-thing-everyone-should",
     "category": "opinion",
     "text": "What is an underrated thing everyone should try?"
@@ -553,5 +618,10 @@
     "id": "what-makes-a-place-feel-welcoming",
     "category": "opinion",
     "text": "What makes a place feel welcoming?"
+  },
+  {
+    "id": "what-impresses-you",
+    "category": "opinion",
+    "text": "What impresses you?"
   }
 ]
