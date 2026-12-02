@@ -3,6 +3,9 @@
   "name": "type-something",
   "compatibility_date": "2026-11-01",
   "main": "worker/index.ts",
+  // Production lives at scribodie.com. The workers.dev address stays on: writing is stored per address,
+  // so anything written there is only reachable there until it's synced or exported over.
+  "routes": [{ "pattern": "scribodie.com", "custom_domain": true }],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
