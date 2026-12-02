@@ -85,6 +85,36 @@
     "text": "What makes a place feel like yours?"
   },
   {
+    "id": "have-you-been-through-any-rites-of",
+    "category": "question",
+    "text": "Have you been through any rites of passage?"
+  },
+  {
+    "id": "who-are-you-not",
+    "category": "question",
+    "text": "Who are you not?"
+  },
+  {
+    "id": "do-you-trust-first-or-last",
+    "category": "question",
+    "text": "Do you trust first, or last?"
+  },
+  {
+    "id": "would-your-life-be-different-if-you",
+    "category": "question",
+    "text": "Would your life be different if you trusted others more?"
+  },
+  {
+    "id": "where-do-you-feel-resistance-in-your",
+    "category": "question",
+    "text": "Where do you feel resistance in your life right now?"
+  },
+  {
+    "id": "what-shapes-you",
+    "category": "question",
+    "text": "What shapes you?"
+  },
+  {
     "id": "describe-a-meal-you-still-remember",
     "category": "memory",
     "text": "Describe a meal you still remember."
@@ -168,6 +198,21 @@
     "id": "describe-a-winter-morning-you-remember",
     "category": "memory",
     "text": "Describe a winter morning you remember."
+  },
+  {
+    "id": "when-did-you-last-hit-a-dead",
+    "category": "memory",
+    "text": "When did you last hit a dead end?"
+  },
+  {
+    "id": "when-did-fear-keep-you-from-doing",
+    "category": "memory",
+    "text": "When did fear keep you from doing something?"
+  },
+  {
+    "id": "when-did-you-do-something-even-though",
+    "category": "memory",
+    "text": "When did you do something even though you were afraid?"
   },
   {
     "id": "what-did-you-notice-on-the-way",
