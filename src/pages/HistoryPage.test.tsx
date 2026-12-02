@@ -83,7 +83,7 @@ test('Export JSON downloads a dated backup file', async () => {
   renderHistory()
   await screen.findByText('hello')
   await userEvent.click(screen.getByRole('button', { name: 'Export JSON' }))
-  await waitFor(() => expect(names).toEqual(['type-something-2026-11-27.json']))
+  await waitFor(() => expect(names).toEqual(['scribodie-2026-11-27.json']))
   expect(JSON.parse(await blobs[0].text()).entries).toHaveLength(1)
 })
 
@@ -94,7 +94,7 @@ test('Export Markdown downloads every entry in one readable file', async () => {
   renderHistory()
   await screen.findByText('newer')
   await userEvent.click(screen.getByRole('button', { name: 'Export Markdown' }))
-  await waitFor(() => expect(names).toEqual(['type-something-2026-11-27.md']))
+  await waitFor(() => expect(names).toEqual(['scribodie-2026-11-27.md']))
   const md = await blobs[0].text()
   expect(md.indexOf('older')).toBeLessThan(md.indexOf('newer'))
   expect(md).toContain('## Fri 27 Nov 2026, 08:00')
@@ -152,7 +152,7 @@ test('Import of a bad file explains and changes nothing', async () => {
   renderHistory()
   await screen.findByText('mine')
   await userEvent.upload(screen.getByLabelText('Import file'), new File(['{}'], 'bad.json', { type: 'application/json' }))
-  expect(await screen.findByRole('status')).toHaveTextContent("This file isn't a type something backup.")
+  expect(await screen.findByRole('status')).toHaveTextContent("This file isn't a scribodie backup.")
   expect(await listEntries()).toHaveLength(1)
 })
 

@@ -114,7 +114,7 @@ export function StartPage() {
         </header>
       )}
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-12 px-6 py-16">
-        <h1 className="sr-only">type something</h1>
+        <h1 className="sr-only">scribodie</h1>
         <div className="flex flex-col items-start gap-5 text-2xl sm:text-3xl">
           <div className="relative w-full">
             {showBar && (

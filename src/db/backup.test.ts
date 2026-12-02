@@ -72,7 +72,7 @@ test.each([
   '{"app":"type-something","version":1,"entries":[{"id":"a","createdAt":1,"updatedAt":1,"text":"t","mode":"weird","promptHidden":true,"activeMs":0}]}',
 ])('rejects %s', (s) => {
   expect(() => parseExport(s)).toThrow(ImportError)
-  expect(() => parseExport(s)).toThrow("This file isn't a type something backup.")
+  expect(() => parseExport(s)).toThrow("This file isn't a scribodie backup.")
 })
 
 test('accepts a valid file', () => {
@@ -90,7 +90,7 @@ test('round trip', async () => {
   await saveEntry({ ...newDraft('free', 1, 'a'), text: 'first' }, 1)
   await saveEntry({ ...newDraft('prompted', 2, 'b'), text: 'second' }, 2)
   const { filename, blob } = await exportAll(new Date(2026, 10, 27, 12).getTime())
-  expect(filename).toBe('type-something-2026-11-27.json')
+  expect(filename).toBe('scribodie-2026-11-27.json')
   const text = await blob.text()
   await db.entries.clear()
   expect(await importFromText(text)).toEqual({ added: 2, updated: 0, keptBoth: 0 })

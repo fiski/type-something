@@ -24,7 +24,7 @@ test('all entries: one file, oldest first, entries as second-level headings', ()
     e({ id: 'a', text: 'first' }),
   ])
   expect(md).toBe(
-    '# type something\n\n## Fri 27 Nov 2026, 08:05\n\nfirst\n\n## Sat 28 Nov 2026, 09:00\n\nsecond\n',
+    '# scribodie\n\n## Fri 27 Nov 2026, 08:05\n\nfirst\n\n## Sat 28 Nov 2026, 09:00\n\nsecond\n',
   )
 })
 

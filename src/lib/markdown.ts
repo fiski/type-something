@@ -21,7 +21,7 @@ export function entryToMarkdown(entry: Entry, level: 1 | 2 = 1): string {
 /** Every entry in one file, oldest first, so it reads like a journal. */
 export function entriesToMarkdown(entries: Entry[]): string {
   const oldestFirst = [...entries].sort((a, b) => a.createdAt - b.createdAt)
-  return ['# type something\n', ...oldestFirst.map((e) => entryToMarkdown(e, 2))].join('\n')
+  return ['# scribodie\n', ...oldestFirst.map((e) => entryToMarkdown(e, 2))].join('\n')
 }
 
 export function localDateKey(ts: number): string {
