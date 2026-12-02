@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { ImportError, exportAll, exportMarkdown, importFromText } from '../db/backup'
 import type { Entry } from '../db/db'
 import { deleteAllEntries, deleteEntry, listEntries, restoreEntries } from '../db/entries'
-import { dayLabel } from '../lib/dates'
+import { clockTime, dayLabel, editedLabel } from '../lib/dates'
 import { downloadBlob } from '../lib/download'
 import { matches, snippet } from '../lib/search'
 import { countWords, firstLine } from '../lib/words'
@@ -126,6 +126,7 @@ export function HistoryPage() {
                 const title = firstLine(entry.text) || '…'
                 // Show where the match is when the title doesn't already.
                 const excerpt = searching && !matches(title, query) ? snippet(entry.text, query) : null
+                const edited = editedLabel(entry, now)
                 return (
                   <li key={entry.id} className="group flex items-start justify-between gap-4">
                     <div className="min-w-0">
@@ -134,6 +135,14 @@ export function HistoryPage() {
                       </Link>
                       {excerpt && <p className="text-muted mt-1 truncate text-sm">{excerpt}</p>}
                       <p className="text-muted mt-1 text-sm">
+                        <span>{clockTime(entry.createdAt)}</span>
+                        {edited && (
+                          <>
+                            {' · '}
+                            <span>{edited}</span>
+                          </>
+                        )}
+                        {' · '}
                         <span>{plural(countWords(entry.text), 'word')}</span>
                         {entry.promptText && !entry.promptHidden && (
                           <>

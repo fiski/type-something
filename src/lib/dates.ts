@@ -29,3 +29,24 @@ export function relativeTime(ts: number, now: number): string {
   const label = dayLabel(ts, now)
   return label === 'Yesterday' ? 'yesterday' : `on ${label}`
 }
+
+/** "09:05": the 24-hour clock. */
+export function clockTime(ts: number): string {
+  return new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+}
+
+/** "Yesterday, 09:05", "Tue 24 Nov, 14:30". */
+export function dayAndTime(ts: number, now: number): string {
+  return `${dayLabel(ts, now)}, ${clockTime(ts)}`
+}
+
+const EDITED_AFTER_MS = 60 * 60 * 1000
+
+/**
+ * "edited Today, 10:00", or null when the last edit came within an hour of the start (it belongs to the same
+ * sitting, so it would only repeat the time) or isn't known (entries from before edits were tracked).
+ */
+export function editedLabel(entry: { createdAt: number; editedAt?: number }, now: number): string | null {
+  if (entry.editedAt === undefined || entry.editedAt - entry.createdAt <= EDITED_AFTER_MS) return null
+  return `edited ${dayAndTime(entry.editedAt, now)}`
+}

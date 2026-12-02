@@ -6,6 +6,7 @@ export type Entry = {
   id: string // crypto.randomUUID()
   createdAt: number // epoch ms
   updatedAt: number // epoch ms, bumped on every save
+  editedAt?: number // epoch ms, last time the text changed; missing on entries from before it was tracked
   finishedAt?: number // last time Done was pressed
   text: string // plain text
   mode: EntryMode

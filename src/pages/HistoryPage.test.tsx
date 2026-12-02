@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { buildExport } from '../db/backup'
-import type { Entry } from '../db/db'
+import { db, type Entry } from '../db/db'
 import { getEntry, listEntries, newDraft, saveEntry } from '../db/entries'
 import { routes } from '../routes'
 
@@ -49,6 +49,21 @@ test('a row shows the first line, word count and visible prompt, and opens the e
   expect(within(row).getByText('A visible prompt')).toBeInTheDocument()
   expect(screen.getByText('1 word')).toBeInTheDocument()
   expect(screen.queryByText('A hidden prompt')).not.toBeInTheDocument()
+})
+
+test('a row shows when it was started, and when it was last edited if that was over an hour later', async () => {
+  await add('a', 'started yesterday', new Date(2026, 10, 26, 8))
+  await saveEntry({ ...(await getEntry('a'))!, text: 'started yesterday, edited today' }, new Date(2026, 10, 27, 9, 10).getTime())
+  await add('b', 'one sitting', new Date(2026, 10, 27, 8))
+  await saveEntry({ ...(await getEntry('b'))!, text: 'one sitting, still going' }, new Date(2026, 10, 27, 8, 40).getTime())
+  // Written before edits were tracked: stored straight, so saveEntry can't stamp editedAt.
+  const before = new Date(2026, 10, 27, 7).getTime()
+  await db.entries.put({ ...newDraft('free', before, 'c'), text: 'from before', updatedAt: NOW.getTime() })
+  renderHistory()
+  const meta = async (name: RegExp) => (await screen.findByRole('link', { name })).closest('li')!.querySelector('p')!.textContent
+  expect(await meta(/started yesterday/)).toBe('08:00 · edited Today, 09:10 · 4 words')
+  expect(await meta(/one sitting/)).toBe('08:00 · 4 words')
+  expect(await meta(/from before/)).toBe('07:00 · 2 words')
 })
 
 test('delete tombstones the entry without asking, and Undo brings it back', async () => {

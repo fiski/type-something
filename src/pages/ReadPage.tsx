@@ -3,17 +3,12 @@ import { useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router'
 import { HoverUnderline } from '../components/HoverUnderline'
 import { getEntry } from '../db/entries'
-import { dayLabel } from '../lib/dates'
+import { dayAndTime, editedLabel } from '../lib/dates'
 import { downloadBlob, markdownBlob } from '../lib/download'
 import { entryFilename, entryToMarkdown } from '../lib/markdown'
 import { countWords } from '../lib/words'
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
-
-function writtenAt(ts: number, now: number): string {
-  const time = new Date(ts).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  return `${dayLabel(ts, now)}, ${time}`
-}
 
 /** An entry to reread, with nothing to type into: a stray key can't change it. Edit opens it on the canvas. */
 export function ReadPage() {
@@ -26,6 +21,7 @@ export function ReadPage() {
   if (!entry) return null
 
   const showPrompt = entry.promptText && !entry.promptHidden
+  const edited = editedLabel(entry, now)
   return (
     <main className="mx-auto min-h-dvh max-w-[66ch] px-6 py-10">
       <header className="text-muted mb-16 flex items-baseline justify-between">
@@ -42,7 +38,8 @@ export function ReadPage() {
         <div className="text-(length:--text-writing) leading-relaxed break-words whitespace-pre-wrap">{entry.text}</div>
         <footer className="text-muted mt-16 flex flex-wrap items-baseline justify-between gap-6 text-sm">
           <p>
-            {plural(countWords(entry.text), 'word')} · {writtenAt(entry.createdAt, now)}
+            {plural(countWords(entry.text), 'word')} · {dayAndTime(entry.createdAt, now)}
+            {edited && ` · ${edited}`}
           </p>
           <button
             type="button"

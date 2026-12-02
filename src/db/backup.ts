@@ -32,6 +32,7 @@ function isEntry(v: unknown): v is Entry {
     typeof v.promptHidden === 'boolean' &&
     optional(v.finishedAt, 'number') &&
     optional(v.deletedAt, 'number') &&
+    optional(v.editedAt, 'number') &&
     optional(v.promptId, 'string') &&
     optional(v.promptText, 'string')
   )
