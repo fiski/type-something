@@ -70,13 +70,14 @@ test.each([
   '{"app":"type-something","version":1,"entries":{}}',
   '{"app":"type-something","version":1,"entries":[{"id":1}]}',
   '{"app":"type-something","version":1,"entries":[{"id":"a","createdAt":1,"updatedAt":1,"text":"t","mode":"weird","promptHidden":true,"activeMs":0}]}',
+  '{"app":"type-something","version":1,"exportedAt":1,"entries":[{"id":"a","createdAt":1,"updatedAt":1,"text":"t","mode":"free","promptHidden":true,"activeMs":0,"editedAt":"2"}]}',
 ])('rejects %s', (s) => {
   expect(() => parseExport(s)).toThrow(ImportError)
   expect(() => parseExport(s)).toThrow("This file isn't a scribodie backup.")
 })
 
 test('accepts a valid file', () => {
-  const file = buildExport([e({ id: 'a', promptId: 'p', promptText: 'P', finishedAt: 3 })], 7)
+  const file = buildExport([e({ id: 'a', promptId: 'p', promptText: 'P', finishedAt: 3, editedAt: 2 })], 7)
   expect(parseExport(JSON.stringify(file))).toEqual(file)
 })
 

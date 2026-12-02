@@ -192,3 +192,13 @@ test('wroteToPromptSince: only kept, non-empty writing to that prompt since then
   await deleteEntry('today', 200)
   expect(await wroteToPromptSince(p, 100)).toBe(false)
 })
+
+test('saveEntry stamps editedAt only when the text changes', async () => {
+  const d = newDraft('free', 1, 'e')
+  await saveEntry({ ...d, text: 'a' }, 10)
+  expect((await getEntry('e'))!.editedAt).toBe(10)
+  await saveEntry({ ...d, text: 'a', promptHidden: false }, 20)
+  expect((await getEntry('e'))!.editedAt).toBe(10)
+  await saveEntry({ ...d, text: 'ab' }, 30)
+  expect((await getEntry('e'))!.editedAt).toBe(30)
+})

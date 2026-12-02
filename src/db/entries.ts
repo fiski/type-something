@@ -54,7 +54,9 @@ export async function saveEntry(entry: Entry, now: number = Date.now(), baseUpda
       return 'conflict'
     }
     if (entry.text.trim() === '' && !stored) return 'skipped'
-    await db.entries.put({ ...entry, updatedAt: now })
+    // Only a change to the text counts as an edit: Done, a prompt toggle or a resave leave it where it was.
+    const editedAt = !stored || stored.text !== entry.text ? now : stored.editedAt
+    await db.entries.put({ ...entry, updatedAt: now, editedAt })
     return 'saved'
   })
 }
