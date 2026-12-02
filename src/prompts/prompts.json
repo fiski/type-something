@@ -135,9 +135,9 @@
     "text": "Do you need what you want?"
   },
   {
-    "id": "what-do-you-know-that-is-unknown",
+    "id": "what-do-you-know-deep-down-but",
     "category": "question",
-    "text": "What do you know that is unknown to you?"
+    "text": "What do you know deep down but haven't admitted to yourself?"
   },
   {
     "id": "what-hill-wont-you-climb",
@@ -145,9 +145,9 @@
     "text": "What hill won't you climb?"
   },
   {
-    "id": "do-you-fight-for-risks",
+    "id": "which-risks-are-worth-fighting-for",
     "category": "question",
-    "text": "Do you fight for risks?"
+    "text": "Which risks are worth fighting for?"
   },
   {
     "id": "how-are-you-today",
