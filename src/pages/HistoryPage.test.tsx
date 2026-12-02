@@ -2,7 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { buildExport } from '../db/backup'
-import type { Entry } from '../db/db'
+import { db, type Entry } from '../db/db'
 import { getEntry, listEntries, newDraft, saveEntry } from '../db/entries'
 import { routes } from '../routes'
 
@@ -56,7 +56,9 @@ test('a row shows when it was started, and when it was last edited if that was o
   await saveEntry({ ...(await getEntry('a'))!, text: 'started yesterday, edited today' }, new Date(2026, 10, 27, 9, 10).getTime())
   await add('b', 'one sitting', new Date(2026, 10, 27, 8))
   await saveEntry({ ...(await getEntry('b'))!, text: 'one sitting, still going' }, new Date(2026, 10, 27, 8, 40).getTime())
-  await add('c', 'from before', new Date(2026, 10, 27, 7), { editedAt: undefined })
+  // Written before edits were tracked: stored straight, so saveEntry can't stamp editedAt.
+  const before = new Date(2026, 10, 27, 7).getTime()
+  await db.entries.put({ ...newDraft('free', before, 'c'), text: 'from before', updatedAt: NOW.getTime() })
   renderHistory()
   const meta = async (name: RegExp) => (await screen.findByRole('link', { name })).closest('li')!.querySelector('p')!.textContent
   expect(await meta(/started yesterday/)).toBe('08:00 · edited Today, 09:10 · 4 words')
