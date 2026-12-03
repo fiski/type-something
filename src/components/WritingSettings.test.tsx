@@ -30,15 +30,40 @@ describe('WritingSettings', () => {
     expect(screen.queryByRole('slider', { name: 'Text size' })).not.toBeInTheDocument()
   })
 
-  it('focus options reflect and change the setting', async () => {
+  it('focus kinds reflect and change the setting while focus is on', async () => {
     render(<WritingSettings />)
     const names = screen.getAllByRole('radio').map((r) => r.textContent?.replace('✓', '').trim())
-    expect(names).toEqual(['Off', 'Typewriter', 'Sentence', 'Paragraph'])
+    expect(names).toEqual(['Typewriter', 'Sentence', 'Paragraph'])
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByRole('radio', { name: 'Typewriter' }))
     expect(getWritingPrefs().focus).toBe('typewriter')
     expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('a switch turns focus off and back on, to the kind that was chosen', async () => {
+    render(<WritingSettings />)
+    const focus = screen.getByRole('switch', { name: 'Focus' })
+    expect(focus).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(focus)
+    expect(getWritingPrefs().focus).toBe('off')
+    expect(focus).toHaveAttribute('aria-checked', 'false')
+    // Off keeps the kind on show, so it is clear what turning it back on brings.
+    expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(focus)
+    expect(getWritingPrefs().focus).toBe('paragraph')
+    expect(focus).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('with focus off, picking a kind only chooses it: the switch alone turns focus on', async () => {
+    setWritingPrefs({ focus: 'off' })
+    render(<WritingSettings />)
+    await userEvent.click(screen.getByRole('radio', { name: 'Sentence' }))
+    expect(getWritingPrefs().focus).toBe('off')
+    expect(screen.getByRole('switch', { name: 'Focus' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('radio', { name: 'Sentence' })).toHaveAttribute('aria-checked', 'true')
+    await userEvent.click(screen.getByRole('switch', { name: 'Focus' }))
+    expect(getWritingPrefs().focus).toBe('sentence')
   })
 
   it('has one Focus choice: no separate typewriter switch, and the new hint', () => {
@@ -77,6 +102,15 @@ describe('WritingSettings', () => {
 })
 
 describe('SettingsSheet and SettingsPanel', () => {
+  // Seen on an iPhone: a swipe on the sheet, which has nothing of its own to scroll, scrolled the text behind it.
+  it('the phone sheet holds the page behind it still while open, and scrolls itself if it is too tall', () => {
+    const { unmount } = render(<SettingsSheet onClose={() => {}} />)
+    expect(document.documentElement.style.overflow).toBe('hidden')
+    expect(screen.getByRole('dialog')).toHaveClass('overflow-y-auto')
+    unmount()
+    expect(document.documentElement.style.overflow).toBe('')
+  })
+
   it('the phone sheet is modal; the desktop panel is not', () => {
     const { unmount } = render(<SettingsSheet onClose={() => {}} />)
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
@@ -146,8 +180,9 @@ describe('WritingToggles', () => {
       </>,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
-    expect(screen.getByRole('radio', { name: 'Off' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('switch', { name: 'Focus' })).toHaveAttribute('aria-checked', 'false')
     await userEvent.click(screen.getByRole('button', { name: 'Focus' }))
+    expect(screen.getByRole('switch', { name: 'Focus' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
   })
 

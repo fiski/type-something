@@ -305,8 +305,10 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     const vv = window.visualViewport
     if (!vv) return
     const onResize = () => {
-      setKeyboardInset(Math.max(0, window.innerHeight - (vv.height + vv.offsetTop)))
-      setViewTop(Math.max(0, vv.offsetTop))
+      // Below zero is the page stretched past its top (a pull to refresh), not a keyboard: no lift for that.
+      const offsetTop = Math.max(0, vv.offsetTop)
+      setKeyboardInset(Math.max(0, window.innerHeight - (vv.height + offsetTop)))
+      setViewTop(offsetTop)
     }
     vv.addEventListener('resize', onResize)
     vv.addEventListener('scroll', onResize)
@@ -424,8 +426,9 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const hidden = faded && !settingsOpen && !promptMenuOpen
   const fadeClass = `transition-opacity duration-500 ${!hidden ? 'opacity-100' : hideUntilMouse ? 'opacity-0' : 'opacity-10'}`
   // Focus (any kind) centres the typing line: room above and below, so the first and last lines can reach it.
-  // Prompt and text move together. On a phone the line sits higher, a third of the way down what is visible.
-  const columnPadding = !centred ? '' : wide ? 'pt-[45dvh] pb-[55dvh]' : 'pt-[35dvh] pb-[70dvh]'
+  // Prompt and text move together. On a phone the line sits just below the middle of what is visible (the top padding
+  // matches it, so the first line can reach it with the keyboard closed).
+  const columnPadding = !centred ? '' : wide ? 'pt-[45dvh] pb-[55dvh]' : 'pt-[53dvh] pb-[70dvh]'
   const typewriterLine = wide ? TYPEWRITER_LINE : PHONE_TYPEWRITER_LINE
   const onPromptChange = (patch: Partial<Entry>) => {
     update(patch)

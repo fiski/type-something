@@ -1,7 +1,10 @@
 /** Where the typewriter line sits, as a fraction of the visible viewport height. */
 export const TYPEWRITER_LINE = 0.45
-/** Higher on a phone, where the keyboard leaves only a short strip of page to type in. */
-export const PHONE_TYPEWRITER_LINE = 1 / 3
+/**
+ * On a phone, just below the middle of the strip the keyboard leaves. A third of the way down sat right under the
+ * top bar, where it looked no different from focus being off.
+ */
+export const PHONE_TYPEWRITER_LINE = 0.53
 
 /** The window scroll position that puts the caret on the typewriter line. Never negative. */
 export function typewriterScrollY(m: {
@@ -31,7 +34,10 @@ export function scrollCaretToLine(
     caretTop: rect.top,
     caretHeight: rect.height,
     scrollY: window.scrollY,
-    viewTop: vv?.offsetTop ?? 0,
+    // How far below the caret's measuring origin the visible area starts. Not offsetTop: on iOS with the keyboard up
+    // it counts from where the page was when the keyboard opened, while the visible area starts at the scroll
+    // position. pageTop minus scrollY is the same as offsetTop wherever the two agree.
+    viewTop: vv ? vv.pageTop - window.scrollY : 0,
     viewHeight: vv?.height ?? window.innerHeight,
     line,
   })
