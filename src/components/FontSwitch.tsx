@@ -41,7 +41,7 @@ export function FontSwitch({ markCurrent = false, showAll = false }: { markCurre
   }
 
   return (
-    <div className="flex flex-col gap-2 text-sm">
+    <div className="flex flex-col gap-3.5 text-sm">
       <div className="flex flex-wrap gap-x-3 gap-y-1">{MAIN_FONTS.map(button)}</div>
       <div>
         {/* The group carries the name for screen readers, so the visible label isn't read twice. */}
