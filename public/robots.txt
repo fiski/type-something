@@ -1,18 +1,17 @@
 # scribodie.com
 # Writing stays on each device, so these pages are empty for a crawler.
 
-# AI training and AI search crawlers: not welcome.
+# AI training crawlers and AI agents: not welcome.
+# AI search crawlers (OAI-SearchBot, Claude-SearchBot, PerplexityBot) fall
+# under the rule below, so AI search can find and link the start page.
 User-agent: GPTBot
-User-agent: OAI-SearchBot
 User-agent: ChatGPT-User
 User-agent: ClaudeBot
 User-agent: Claude-User
-User-agent: Claude-SearchBot
 User-agent: anthropic-ai
 User-agent: Google-Extended
 User-agent: Applebot-Extended
 User-agent: CCBot
-User-agent: PerplexityBot
 User-agent: Perplexity-User
 User-agent: Meta-ExternalAgent
 User-agent: Bytespider
