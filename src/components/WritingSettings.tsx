@@ -1,5 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react'
-import { setWordCountShown, setWritingPrefs, useWordCountShown, useWritingPrefs, type FocusSetting } from '../lib/prefs'
+import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  setWordCountShown,
+  setWritingPrefs,
+  useFont,
+  useWordCountShown,
+  useWritingPrefs,
+  type FocusSetting,
+} from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
 import { HoverUnderline } from './HoverUnderline'
 import { TextSizeSlider } from './TextSizeSlider'
@@ -131,6 +138,26 @@ export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void
     document.addEventListener('mousedown', onDown)
     return () => document.removeEventListener('mousedown', onDown)
   }, [onClose])
+
+  // Picking a dyslexia font adds an item to the top bar, which pushes the Aa button, and this panel with it, sideways
+  // under the pointer. Hold the panel where it opened: after each font change, and again once a web font has loaded
+  // and the bar has reflowed, shift it back by however far it moved.
+  const font = useFont()
+  const openedAt = useRef<number | null>(null)
+  const holdInPlace = useCallback(() => {
+    const el = ref.current
+    if (!el) return
+    const shift = parseFloat(el.style.marginLeft) || 0
+    const unshifted = el.getBoundingClientRect().left - shift
+    if (openedAt.current === null) openedAt.current = unshifted
+    else el.style.marginLeft = `${openedAt.current - unshifted}px`
+  }, [])
+  useLayoutEffect(holdInPlace, [font, holdInPlace])
+  useEffect(() => {
+    const fonts = document.fonts as FontFaceSet | undefined
+    fonts?.addEventListener('loadingdone', holdInPlace)
+    return () => fonts?.removeEventListener('loadingdone', holdInPlace)
+  }, [holdInPlace])
 
   return (
     <div

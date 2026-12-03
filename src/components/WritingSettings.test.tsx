@@ -1,7 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { getWordCountShown, getWritingPrefs, resetWordCountForTests, resetWritingPrefsForTests, setWritingPrefs } from '../lib/prefs'
+import {
+  getWordCountShown,
+  getWritingPrefs,
+  resetFontForTests,
+  resetWordCountForTests,
+  resetWritingPrefsForTests,
+  setFont,
+  setWritingPrefs,
+} from '../lib/prefs'
 import { SettingsPanel, SettingsSheet, WritingSettings, WritingToggles } from './WritingSettings'
 
 afterEach(() => {
@@ -9,6 +17,8 @@ afterEach(() => {
   localStorage.clear()
   resetWritingPrefsForTests()
   resetWordCountForTests()
+  resetFontForTests()
+  vi.restoreAllMocks()
 })
 
 describe('WritingSettings', () => {
@@ -73,6 +83,39 @@ describe('SettingsSheet and SettingsPanel', () => {
     unmount()
     render(<SettingsPanel onClose={() => {}} />)
     expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-modal')
+  })
+
+  it('the desktop panel stays put when a font change moves the button it hangs from', () => {
+    // A dyslexia font adds a fourth item to the top bar, which pushes the Aa button (and the panel under it) right.
+    let anchorLeft = 300
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { left: anchorLeft + (parseFloat(this.style.marginLeft) || 0) } as DOMRect
+    })
+    render(<SettingsPanel onClose={() => {}} />)
+    const panel = screen.getByRole('dialog')
+    anchorLeft = 370
+    act(() => setFont('atkinson'))
+    expect(panel.getBoundingClientRect().left).toBe(300)
+    anchorLeft = 300
+    act(() => setFont('duo'))
+    expect(panel.getBoundingClientRect().left).toBe(300)
+  })
+
+  it('the desktop panel stays put when a web font finishes loading and the bar reflows', () => {
+    const fonts = new EventTarget()
+    Object.defineProperty(document, 'fonts', { value: fonts, configurable: true })
+    let anchorLeft = 300
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      return { left: anchorLeft + (parseFloat(this.style.marginLeft) || 0) } as DOMRect
+    })
+    render(<SettingsPanel onClose={() => {}} />)
+    const panel = screen.getByRole('dialog')
+    anchorLeft = 314
+    act(() => {
+      fonts.dispatchEvent(new Event('loadingdone'))
+    })
+    expect(panel.getBoundingClientRect().left).toBe(300)
+    delete (document as { fonts?: unknown }).fonts
   })
 })
 
