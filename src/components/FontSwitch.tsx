@@ -11,7 +11,7 @@ const LABELS: Record<FontChoice, string> = {
 }
 
 /**
- * `markCurrent` adds a quiet "(current)" after the chosen font, for places where color alone doesn't set it apart.
+ * `markCurrent` sets the chosen font in bold with its underline drawn, for places where color alone doesn't set it apart.
  * `showAll` adds the "For dyslexia" row below the iA fonts, for the settings panel. Without it the switch stays short
  * for the top bars: just the iA fonts, plus the current font when it is one of the dyslexia ones.
  */
@@ -29,16 +29,9 @@ export function FontSwitch({ markCurrent = false, showAll = false }: { markCurre
       type="button"
       aria-pressed={font === value}
       onClick={() => choose(value)}
-      className={`group/underline ${font === value ? 'text-fg' : 'hover:text-fg'}`}
+      className={`group/underline ${font === value ? 'text-fg' : 'hover:text-fg'} ${markCurrent && font === value ? 'font-bold' : ''}`}
     >
-      <HoverUnderline>{LABELS[value]}</HoverUnderline>
-      {/* aria-pressed already tells screen readers, so this stays out of the button's name. */}
-      {markCurrent && font === value && (
-        <span aria-hidden="true" className="text-muted">
-          {' '}
-          (current)
-        </span>
-      )}
+      <HoverUnderline on={markCurrent && font === value}>{LABELS[value]}</HoverUnderline>
     </button>
   )
 

@@ -7,7 +7,7 @@ const OPTIONS: { value: ThemeChoice; label: string }[] = [
   { value: 'dark', label: 'Dark' },
 ]
 
-/** Laid out like FontSwitch, with the same quiet "(current)" after the chosen theme. */
+/** Laid out like FontSwitch in the settings panel: the chosen theme in bold, its underline drawn. */
 export function ThemeSwitch() {
   const theme = useTheme()
 
@@ -24,15 +24,9 @@ export function ThemeSwitch() {
           type="button"
           aria-pressed={theme === value}
           onClick={() => choose(value)}
-          className={`group/underline ${theme === value ? 'text-fg' : 'hover:text-fg'}`}
+          className={`group/underline ${theme === value ? 'text-fg font-bold' : 'hover:text-fg'}`}
         >
-          <HoverUnderline>{label}</HoverUnderline>
-          {theme === value && (
-            <span aria-hidden="true" className="text-muted">
-              {' '}
-              (current)
-            </span>
-          )}
+          <HoverUnderline on={theme === value}>{label}</HoverUnderline>
         </button>
       ))}
     </div>

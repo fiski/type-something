@@ -37,18 +37,23 @@ test('two switches stay in step: picking in one shows in both', async () => {
   for (const duo of screen.getAllByRole('button', { name: 'Duo' })) expect(duo).toHaveAttribute('aria-pressed', 'false')
 })
 
-test('markCurrent shows "(current)" after the chosen font only', async () => {
-  render(<FontSwitch markCurrent />)
-  expect(screen.getByRole('button', { name: 'Duo' })).toHaveTextContent('Duo (current)')
-  expect(screen.getByRole('button', { name: 'Mono' })).toHaveTextContent(/^Mono$/)
-  await userEvent.click(screen.getByRole('button', { name: 'Mono' }))
-  expect(screen.getByRole('button', { name: 'Mono' })).toHaveTextContent('Mono (current)')
-  expect(screen.getByRole('button', { name: 'Duo' })).toHaveTextContent(/^Duo$/)
+// The chosen font is bold with its underline drawn for good, instead of a "(current)" after it.
+const isMarked = (el: HTMLElement) =>
+  el.classList.contains('font-bold') && el.querySelector('span')!.classList.contains('bg-[length:100%_1px]')
+
+test('markCurrent bolds and underlines the chosen font only', async () => {
+  render(<FontSwitch markCurrent showAll />)
+  expect(isMarked(screen.getByRole('button', { name: 'Duo' }))).toBe(true)
+  expect(isMarked(screen.getByRole('button', { name: 'Mono' }))).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Lexend' }))
+  expect(isMarked(screen.getByRole('button', { name: 'Lexend' }))).toBe(true)
+  expect(isMarked(screen.getByRole('button', { name: 'Duo' }))).toBe(false)
+  expect(screen.queryByText(/current/)).not.toBeInTheDocument()
 })
 
-test('without markCurrent there is no "(current)"', () => {
+test('without markCurrent nothing is bolded or underlined', () => {
   render(<FontSwitch />)
-  expect(screen.queryByText(/current/)).not.toBeInTheDocument()
+  expect(isMarked(screen.getByRole('button', { name: 'Duo' }))).toBe(false)
 })
 
 test('compact switch shows only the main fonts by default', () => {
