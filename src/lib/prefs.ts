@@ -1,9 +1,15 @@
 import { useSyncExternalStore } from 'react'
 
-export type FontChoice = 'mono' | 'duo' | 'quattro'
+export type FontChoice = 'mono' | 'duo' | 'quattro' | 'atkinson' | 'atkinson-mono' | 'lexend'
+
+/** The iA Writer fonts, always on show. */
+export const MAIN_FONTS: FontChoice[] = ['mono', 'duo', 'quattro']
+/** Fonts made for dyslexic and low-vision readers, in their own row. */
+export const DYSLEXIA_FONTS: FontChoice[] = ['atkinson', 'atkinson-mono', 'lexend']
 
 const KEY = 'ts.font'
-const FONTS: FontChoice[] = ['mono', 'duo', 'quattro']
+const FONTS: FontChoice[] = [...MAIN_FONTS, ...DYSLEXIA_FONTS]
+const LEXEND_CSS = 'https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&display=swap'
 
 // The font is one shared value: every switch on screen reads it from here, so they cannot drift apart.
 let font: FontChoice | null = null
@@ -46,6 +52,15 @@ export function resetFontForTests(): void {
 
 export function applyFont(font: FontChoice): void {
   document.documentElement.dataset.font = font
+  // Lexend comes from Google Fonts. Link it only once someone picks it, so nobody else's browser contacts Google.
+  // The link stays after switching away: the font is cached by then, and removing it would gain nothing.
+  if (font === 'lexend' && !document.head.querySelector('link[data-font-link="lexend"]')) {
+    const link = document.createElement('link')
+    link.rel = 'stylesheet'
+    link.href = LEXEND_CSS
+    link.dataset.fontLink = 'lexend'
+    document.head.appendChild(link)
+  }
 }
 
 /** System follows the OS (the CSS does that on its own); Light and Dark pin it. */

@@ -16,6 +16,23 @@ export default defineConfig({
         navigateFallback: '/index.html',
         // The sync API is the Worker's, never the app shell: a navigation there must reach the network.
         navigateFallbackDenylist: [/^\/api\//],
+        // Lexend comes from Google Fonts: keep it after the first load so it works offline.
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\//,
+            handler: 'StaleWhileRevalidate',
+            options: { cacheName: 'google-fonts-css' },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\//,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-files',
+              cacheableResponse: { statuses: [0, 200] },
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+            },
+          },
+        ],
       },
       manifest: {
         name: 'scribodie',
