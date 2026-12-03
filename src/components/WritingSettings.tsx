@@ -30,7 +30,7 @@ export function WritingSettings({ showTextSize = false }: { showTextSize?: boole
     <div className="text-fg">
       <Group title="Font">
         <div className="flex min-h-11 items-center">
-          <FontSwitch markCurrent />
+          <FontSwitch markCurrent showAll />
         </div>
       </Group>
       {showTextSize && (

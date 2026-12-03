@@ -43,6 +43,7 @@ describe('WritingSettings', () => {
   it('font choices are in the settings', () => {
     render(<WritingSettings />)
     expect(screen.getByRole('button', { name: 'Duo' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lexend' })).toBeInTheDocument()
   })
 
   it('the sheet closes on Escape, close and the scrim', async () => {
