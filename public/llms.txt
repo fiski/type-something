@@ -1,0 +1,12 @@
+# scribodie
+
+> A quiet place to write something down. Open it and type.
+
+- Writing is stored on your device, in the browser. Nothing is sent anywhere unless you pair devices to sync.
+- History keeps everything you've written, with when it was created and last edited.
+- Nudge me suggests something to write about when you're stuck.
+- Fonts include dyslexia-friendly options: Atkinson, Atkinson Mono and Lexend.
+
+## The name
+
+scribodie joins two Latin words: *scribo* (I write) and *hodie* (today). Together, roughly: I write today.
