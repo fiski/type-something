@@ -51,6 +51,18 @@ describe('WritingSurface', () => {
     expect(screen.getByRole('textbox')).not.toHaveClass('text-transparent')
   })
 
+  // Logged on an iPhone: iOS draws the rest of a predicted word inline, inside the textarea but not in its value. The
+  // mirror cannot show it, so the textarea wrapped a line the mirror did not, and the caret sat a line below the text.
+  it('focus on: no inline word predictions, which would wrap the textarea differently from the mirror', () => {
+    render(<Harness prefs={{ ...OFF, focus: 'typewriter' }} />)
+    expect(screen.getByRole('textbox')).toHaveAttribute('writingsuggestions', 'false')
+  })
+
+  it('focus off: inline word predictions are left to the browser', () => {
+    render(<Harness />)
+    expect(screen.getByRole('textbox')).not.toHaveAttribute('writingsuggestions')
+  })
+
   it('focus on: the current sentence is bright', () => {
     const { container } = render(<Harness initial="One. Two. Three." prefs={{ ...OFF, focus: 'sentence' }} />)
     const box = screen.getByRole('textbox') as HTMLTextAreaElement

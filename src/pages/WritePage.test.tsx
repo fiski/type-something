@@ -221,9 +221,9 @@ test('changing settings mid-entry keeps the text and the cursor', async () => {
 /** The text column: the box that takes the centring padding. */
 const column = (box: HTMLElement) => box.closest('.max-w-\\[66ch\\]')
 
-test('by default the canvas is centred, on a phone with the line higher up', async () => {
+test('by default the canvas is centred, on a phone with the line just below the middle', async () => {
   renderAt(`/write/${ID}?mode=free`)
-  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[35dvh]', 'pb-[70dvh]')
+  expect(column(await screen.findByRole('textbox', { name: 'Write' }))).toHaveClass('pt-[53dvh]', 'pb-[70dvh]')
 })
 
 // iOS covers the page with the keyboard without shrinking it: the column needs that much more room below the text,
@@ -275,6 +275,20 @@ test('on a phone, an open keyboard adds its height to the room below the text, a
   vi.unstubAllGlobals()
 })
 
+// Logged on an iPhone: pulling the page down past its top (Chrome's pull-to-refresh) sends the visual viewport's
+// offset below zero with no keyboard open. Read as a keyboard, it lifted the bottom bar into the text.
+test('on a phone, pulling the page past its top does not lift the bottom bar', async () => {
+  const vv = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0 })
+  vi.stubGlobal('visualViewport', vv)
+  const { container } = renderAt(`/write/${ID}?mode=free`)
+  await screen.findByRole('textbox', { name: 'Write' })
+  act(() => {
+    vv.offsetTop = -120
+    vv.dispatchEvent(new Event('scroll'))
+  })
+  expect(container.querySelector('footer')?.style.bottom).toBe('calc(0px + 1.5rem)')
+})
+
 test('on a desktop, the canvas is centred by default', async () => {
   pretendDesktop()
   renderAt(`/write/${ID}?mode=free`)
@@ -286,7 +300,7 @@ test('with focus off the canvas is not centred and typing does not scroll', asyn
   const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {})
   renderAt(`/write/${ID}?mode=free`)
   const box = await screen.findByRole('textbox', { name: 'Write' })
-  expect(column(box)).not.toHaveClass('pt-[35dvh]')
+  expect(column(box)).not.toHaveClass('pt-[53dvh]')
   expect(screen.queryByTestId('mirror')).toBeNull()
   await userEvent.type(box, 'a')
   expect(scrollTo).not.toHaveBeenCalled()

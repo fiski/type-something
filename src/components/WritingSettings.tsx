@@ -5,15 +5,14 @@ import {
   useFont,
   useWordCountShown,
   useWritingPrefs,
-  type FocusSetting,
+  type FocusKind,
 } from '../lib/prefs'
 import { FontSwitch } from './FontSwitch'
 import { HoverUnderline } from './HoverUnderline'
 import { TextSizeSlider } from './TextSizeSlider'
 import { ThemeSwitch } from './ThemeSwitch'
 
-const FOCUS_OPTIONS: { value: FocusSetting; label: string }[] = [
-  { value: 'off', label: 'Off' },
+const FOCUS_KINDS: { value: FocusKind; label: string }[] = [
   { value: 'typewriter', label: 'Typewriter' },
   { value: 'sentence', label: 'Sentence' },
   { value: 'paragraph', label: 'Paragraph' },
@@ -31,6 +30,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 /** `showTextSize`: the size slider, on the desktop only for now (phones keep the default size). */
 export function WritingSettings({ showTextSize = false }: { showTextSize?: boolean }) {
   const [prefs] = useWritingPrefs()
+  const focusOn = prefs.focus !== 'off'
   const wordCount = useWordCountShown()
 
   return (
@@ -50,17 +50,47 @@ export function WritingSettings({ showTextSize = false }: { showTextSize?: boole
           <ThemeSwitch />
         </div>
       </Group>
-      <Group title="Focus">
-        <div role="radiogroup" aria-label="Focus" className="flex flex-col">
-          {FOCUS_OPTIONS.map(({ value, label }) => {
-            const checked = prefs.focus === value
+      {/* On or off is the switch's alone. The kinds only choose which focus: while it is off they stay on show,
+          faded, so it is clear what turning it on brings, and picking one does not turn it on. */}
+      <section className="mb-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-muted text-sm">Focus</h3>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={focusOn}
+            aria-label="Focus"
+            onClick={() => setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })}
+            className="group/switch -mr-1 flex min-h-11 items-center pl-4 outline-none"
+          >
+            <span
+              aria-hidden="true"
+              className={`relative h-5 w-9 rounded-full transition-colors duration-150 group-focus-visible/switch:outline-2 group-focus-visible/switch:outline-offset-2 group-focus-visible/switch:outline-fg ${
+                focusOn ? 'bg-fg' : 'bg-dim/40'
+              }`}
+            >
+              <span
+                className={`bg-bg absolute top-0.5 left-0.5 size-4 rounded-full transition-transform duration-150 ease-out ${
+                  focusOn ? 'translate-x-4' : ''
+                }`}
+              />
+            </span>
+          </button>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label="Focus kind"
+          className={`flex flex-col transition-colors duration-150 ${focusOn ? '' : 'text-muted'}`}
+        >
+          {FOCUS_KINDS.map(({ value, label }) => {
+            const checked = prefs.lastFocus === value
             return (
               <button
                 key={value}
                 type="button"
                 role="radio"
                 aria-checked={checked}
-                onClick={() => setWritingPrefs({ focus: value })}
+                onClick={() => setWritingPrefs(focusOn ? { focus: value } : { lastFocus: value })}
                 className="group/underline flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
               >
                 <HoverUnderline>{label}</HoverUnderline>
@@ -74,7 +104,7 @@ export function WritingSettings({ showTextSize = false }: { showTextSize?: boole
         <p className="text-muted mt-1 text-sm">
           Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest.
         </p>
-      </Group>
+      </section>
       <Group title="Word count">
         <button
           type="button"
@@ -105,13 +135,26 @@ function useEscape(onClose: () => void) {
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
   useEscape(onClose)
 
+  // Hold the page behind still. On iOS a swipe on a fixed sheet with nothing of its own to scroll went to the page,
+  // which scrolled the text behind and could pull it down to reload. The page keeps its scroll position meanwhile.
+  useEffect(() => {
+    const root = document.documentElement
+    const before = root.style.overflow
+    root.style.overflow = 'hidden'
+    return () => {
+      root.style.overflow = before
+    }
+  }, [])
+
   return (
     <div data-testid="scrim" className="animate-fade-in-quick fixed inset-0 z-10 flex items-end bg-black/20" onClick={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Writing settings"
-        className="animate-sheet-in bg-bg ring-edge w-full ring-1 rounded-t-2xl px-6 pt-5 pb-8"
+        // With the page held still, a sheet taller than a small phone's screen scrolls itself, leaving a strip of scrim
+        // above it to tap closed.
+        className="animate-sheet-in bg-bg ring-edge max-h-[calc(100dvh-3rem)] w-full overflow-y-auto overscroll-contain ring-1 rounded-t-2xl px-6 pt-5 pb-8"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-4 flex items-baseline justify-between">

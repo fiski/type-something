@@ -208,7 +208,7 @@ describe('on a desktop with a mouse', () => {
     await userEvent.click(aa)
     const panel = screen.getByRole('dialog', { name: 'Writing settings' })
     expect(within(panel).getByRole('slider', { name: 'Text size' })).toBeInTheDocument()
-    expect(within(panel).getByRole('radiogroup', { name: 'Focus' })).toBeInTheDocument()
+    expect(within(panel).getByRole('switch', { name: 'Focus' })).toBeInTheDocument()
     expect(box).toHaveFocus()
     await userEvent.click(aa)
     expect(screen.queryByRole('dialog', { name: 'Writing settings' })).toBeNull()

@@ -17,6 +17,13 @@ type Props = {
   recentreRef?: Ref<() => void>
 }
 
+// The HTML attribute that turns off inline word predictions (WebKit has it). React passes it through but has no type.
+declare module 'react' {
+  interface TextareaHTMLAttributes<T> {
+    writingsuggestions?: 'true' | 'false'
+  }
+}
+
 // The plain textarea, exactly as the write page had it before focus existed.
 const PLAIN = 'w-full flex-1 resize-none bg-transparent pb-32 text-(length:--text-writing) leading-relaxed outline-none'
 
@@ -113,6 +120,9 @@ export function WritingSurface({
         onSelect={layered ? track : undefined}
         onKeyUp={layered ? keyUp : undefined}
         onInput={layered ? input : undefined}
+        // iOS draws the rest of a predicted word inside the textarea, but not in its value, so the mirror can't show
+        // it: the textarea wrapped a line the mirror didn't, and the caret sat a line below the visible text.
+        writingsuggestions={layered ? 'false' : undefined}
         className={
           layered
             ? `${METRICS} absolute inset-0 h-full resize-none overflow-hidden bg-transparent outline-none ${
