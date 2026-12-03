@@ -1,10 +1,11 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import type { EntryMode } from '../db/db'
-import { hasWriting, latestUnfinished, requestPersistence, wroteToPromptSince } from '../db/entries'
+import type { Entry, EntryMode } from '../db/db'
+import { hasWriting, latestUnfinished, newDraft, requestPersistence, wroteToPromptSince } from '../db/entries'
 import { FontSwitch } from '../components/FontSwitch'
 import { HoverUnderline } from '../components/HoverUnderline'
+import { PromptControls } from '../components/PromptBar'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SettingsPanel, WritingToggles } from '../components/WritingSettings'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
@@ -47,6 +48,13 @@ export function StartPage() {
     navigate(`/write/${crypto.randomUUID()}?mode=free`, { state: { text } })
   }
   const start = (mode: EntryMode) => navigate(`/write/${crypto.randomUUID()}?mode=${mode}`)
+  // Nudge me works on an entry; here there is none yet, so it gets a blank one, never saved.
+  // Picking a prompt from its menu starts a new prompted entry with that prompt.
+  const [blank] = useState(() => newDraft('free'))
+  const startWithPrompt = (patch: Partial<Entry>) => {
+    if (!patch.promptId) return
+    navigate(`/write/${crypto.randomUUID()}?mode=prompted&prompt=${encodeURIComponent(patch.promptId)}`)
+  }
 
   // Coming back to the start with writing kept: ask the browser to keep it, before anyone starts a sentence.
   useEffect(() => {
@@ -111,6 +119,13 @@ export function StartPage() {
             {settingsOpen && <SettingsPanel onClose={closeSettings} />}
           </span>
           <ThemeToggle />
+          <div className="ml-auto flex items-baseline gap-8">
+            {/* Closing the menu gives the keys back to the box. */}
+            <PromptControls entry={blank} onChange={startWithPrompt} onOpenChange={(open) => !open && box.current?.focus()} />
+            <Link to="/history" className="group/underline hover:text-fg text-sm">
+              <HoverUnderline>History</HoverUnderline>
+            </Link>
+          </div>
         </header>
       )}
       <main className="mx-auto flex min-h-dvh max-w-xl flex-col justify-center gap-12 px-6 py-16">

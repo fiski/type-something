@@ -214,6 +214,42 @@ describe('on a desktop with a mouse', () => {
     expect(screen.queryByRole('dialog', { name: 'Writing settings' })).toBeNull()
     expect(box).toHaveFocus()
   })
+
+  test('the top bar holds a link to history', async () => {
+    renderAt()
+    const controls = await screen.findByTestId('controls')
+    expect(within(controls).getByRole('link', { name: 'History' })).toHaveAttribute('href', '/history')
+  })
+
+  test('Nudge me offers the prompt of the day, which opens a prompted entry with it', async () => {
+    const router = renderAt()
+    const controls = await screen.findByTestId('controls')
+    await userEvent.click(within(controls).getByRole('button', { name: 'Nudge me' }))
+    const menu = screen.getByRole('dialog', { name: 'Nudge options' })
+    await userEvent.click(within(menu).getByRole('button', { name: 'Prompt of the day' }))
+    const { pathname, search } = router.state.location
+    expect(pathname).toMatch(/^\/write\/[0-9a-f-]{36}$/)
+    expect(search).toBe(`?mode=prompted&prompt=${encodeURIComponent(promptOfTheDay(new Date()).id)}`)
+  })
+
+  test('Nudge me, Something else opens a prompted entry with a prompt', async () => {
+    const router = renderAt()
+    const controls = await screen.findByTestId('controls')
+    await userEvent.click(within(controls).getByRole('button', { name: 'Nudge me' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Something else' }))
+    expect(router.state.location.search).toMatch(/^\?mode=prompted&prompt=.+/)
+    expect(await screen.findByRole('textbox', { name: 'Write' })).toBeInTheDocument()
+  })
+
+  test('closing Nudge me gives the keys back to the box', async () => {
+    renderAt()
+    const controls = await screen.findByTestId('controls')
+    const nudge = within(controls).getByRole('button', { name: 'Nudge me' })
+    await userEvent.click(nudge)
+    await userEvent.click(nudge)
+    expect(screen.queryByRole('dialog', { name: 'Nudge options' })).toBeNull()
+    expect(screen.getByRole('textbox', { name: 'Just start typing something' })).toHaveFocus()
+  })
 })
 
 test('on a phone, there is no top bar on the start screen', async () => {
