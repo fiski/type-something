@@ -63,3 +63,15 @@ test('an unknown stored value falls back to System', () => {
   localStorage.setItem('ts.theme', 'sepia')
   expect(getTheme()).toBe('system')
 })
+
+test('the chosen theme is bold and underlined, with no "(current)"', async () => {
+  const isMarked = (el: HTMLElement) =>
+    el.classList.contains('font-bold') && el.querySelector('span')!.classList.contains('bg-[length:100%_1px]')
+  render(<ThemeSwitch />)
+  expect(isMarked(screen.getByRole('button', { name: 'System' }))).toBe(true)
+  expect(isMarked(screen.getByRole('button', { name: 'Dark' }))).toBe(false)
+  await userEvent.click(screen.getByRole('button', { name: 'Dark' }))
+  expect(isMarked(screen.getByRole('button', { name: 'Dark' }))).toBe(true)
+  expect(isMarked(screen.getByRole('button', { name: 'System' }))).toBe(false)
+  expect(screen.queryByText(/current/)).not.toBeInTheDocument()
+})

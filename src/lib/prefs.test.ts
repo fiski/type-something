@@ -24,6 +24,7 @@ afterEach(() => {
   resetWritingPrefsForTests()
   resetFontForTests()
   resetWordCountForTests()
+  document.head.querySelectorAll('link[data-font-link]').forEach((l) => l.remove())
 })
 
 test('defaults to duo and remembers a choice', () => {
@@ -46,6 +47,28 @@ test('falls back to duo when storage throws', () => {
   })
   expect(getFont()).toBe('duo')
   expect(() => setFont('mono')).not.toThrow()
+})
+
+test('remembers a dyslexia font', () => {
+  setFont('lexend')
+  resetFontForTests()
+  expect(getFont()).toBe('lexend')
+})
+
+test('applyFont lexend adds the Google Fonts link once', () => {
+  applyFont('lexend')
+  applyFont('lexend')
+  const links = document.head.querySelectorAll('link[data-font-link="lexend"]')
+  expect(links).toHaveLength(1)
+  expect(links[0]).toHaveAttribute('href', 'https://fonts.googleapis.com/css2?family=Lexend:wght@400;700&display=swap')
+  expect(links[0]).toHaveAttribute('rel', 'stylesheet')
+  expect(document.documentElement.dataset.font).toBe('lexend')
+})
+
+test('other fonts make no request to Google', () => {
+  applyFont('atkinson')
+  applyFont('mono')
+  expect(document.head.querySelector('link[data-font-link]')).toBeNull()
 })
 
 test('applyFont sets the data-font attribute', () => {

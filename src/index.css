@@ -111,6 +111,15 @@
 :root[data-font="quattro"] {
   --font-text: "iA Writer Quattro", ui-sans-serif, sans-serif;
 }
+:root[data-font="atkinson"] {
+  --font-text: "Atkinson Hyperlegible Next", ui-sans-serif, sans-serif;
+}
+:root[data-font="atkinson-mono"] {
+  --font-text: "Atkinson Hyperlegible Mono", ui-monospace, monospace;
+}
+:root[data-font="lexend"] {
+  --font-text: "Lexend", ui-sans-serif, sans-serif;
+}
 
 :root {
   /* The writing text's size: the desktop's chosen size (set by applyTextSize), the default on a phone for now. */

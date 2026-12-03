@@ -1,4 +1,4 @@
-/* iA Writer Mono, Duo & Quattro — SIL Open Font License, see each folder's LICENSE.md */
+/* iA Writer Mono, Duo & Quattro, and Atkinson Hyperlegible Next & Mono: all SIL Open Font License, see each folder's LICENSE.md or OFL.txt */
 
 @font-face {
   font-family: "iA Writer Mono";
@@ -106,4 +106,68 @@
   font-display: swap;
   src: url("ia-writer-quattro/Webfonts/iAWriterQuattroS-BoldItalic.woff2") format("woff2"),
        url("ia-writer-quattro/Webfonts/iAWriterQuattroS-BoldItalic.woff") format("woff");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-RegularItalic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-next/AtkinsonHyperlegibleNext-BoldItalic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-mono/AtkinsonHyperlegibleMono-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-mono/AtkinsonHyperlegibleMono-RegularItalic.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-mono/AtkinsonHyperlegibleMono-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Atkinson Hyperlegible Mono";
+  font-style: italic;
+  font-weight: 700;
+  font-display: swap;
+  src: url("atkinson-hyperlegible-mono/AtkinsonHyperlegibleMono-BoldItalic.woff2") format("woff2");
 }
