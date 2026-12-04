@@ -13,6 +13,8 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,json}'],
+        // The link-preview image is for other sites' crawlers, not the app: no need to store it on every device.
+        globIgnores: ['og-image.png'],
         navigateFallback: '/index.html',
         // The sync API is the Worker's, never the app shell: a navigation there must reach the network.
         navigateFallbackDenylist: [/^\/api\//],
