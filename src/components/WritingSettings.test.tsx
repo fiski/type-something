@@ -188,13 +188,13 @@ describe('WritingToggles', () => {
 
   it('word count is a switch, off at first, in both the panel and the sheet', async () => {
     const panel = render(<SettingsPanel onClose={() => {}} />)
-    const toggle = screen.getByRole('switch', { name: 'Show word count' })
+    const toggle = screen.getByRole('switch', { name: 'Word count' })
     expect(toggle).toHaveAttribute('aria-checked', 'false')
     await userEvent.click(toggle)
     expect(getWordCountShown()).toBe(true)
     expect(toggle).toHaveAttribute('aria-checked', 'true')
     panel.unmount()
     render(<SettingsSheet onClose={() => {}} />)
-    expect(screen.getByRole('switch', { name: 'Show word count' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('switch', { name: 'Word count' })).toHaveAttribute('aria-checked', 'true')
   })
 })
