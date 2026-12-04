@@ -13,7 +13,7 @@ import { TextSizeSlider } from './TextSizeSlider'
 import { ThemeSwitch } from './ThemeSwitch'
 
 const FOCUS_KINDS: { value: FocusKind; label: string }[] = [
-  { value: 'typewriter', label: 'Typewriter' },
+  { value: 'typewriter', label: 'Steady' },
   { value: 'sentence', label: 'Sentence' },
   { value: 'paragraph', label: 'Paragraph' },
 ]

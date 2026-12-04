@@ -33,11 +33,11 @@ describe('WritingSettings', () => {
   it('focus kinds reflect and change the setting while focus is on', async () => {
     render(<WritingSettings />)
     const names = screen.getAllByRole('radio').map((r) => r.textContent?.replace('✓', '').trim())
-    expect(names).toEqual(['Typewriter', 'Sentence', 'Paragraph'])
+    expect(names).toEqual(['Steady', 'Sentence', 'Paragraph'])
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
-    await userEvent.click(screen.getByRole('radio', { name: 'Typewriter' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Steady' }))
     expect(getWritingPrefs().focus).toBe('typewriter')
-    expect(screen.getByRole('radio', { name: 'Typewriter' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Steady' })).toHaveAttribute('aria-checked', 'true')
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'false')
   })
 
