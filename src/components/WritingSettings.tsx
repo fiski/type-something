@@ -1,4 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from "react";
 import {
   setWordCountShown,
   setWritingPrefs,
@@ -6,17 +12,17 @@ import {
   useWordCountShown,
   useWritingPrefs,
   type FocusKind,
-} from '../lib/prefs'
-import { FontSwitch } from './FontSwitch'
-import { HoverUnderline } from './HoverUnderline'
-import { TextSizeSlider } from './TextSizeSlider'
-import { ThemeSwitch } from './ThemeSwitch'
+} from "../lib/prefs";
+import { FontSwitch } from "./FontSwitch";
+import { HoverUnderline } from "./HoverUnderline";
+import { TextSizeSlider } from "./TextSizeSlider";
+import { ThemeSwitch } from "./ThemeSwitch";
 
 const FOCUS_KINDS: { value: FocusKind; label: string }[] = [
-  { value: 'typewriter', label: 'Steady' },
-  { value: 'sentence', label: 'Sentence' },
-  { value: 'paragraph', label: 'Paragraph' },
-]
+  { value: "typewriter", label: "Steady" },
+  { value: "sentence", label: "Sentence" },
+  { value: "paragraph", label: "Paragraph" },
+];
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -24,14 +30,53 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
       <h3 className="text-muted mb-1 text-sm">{title}</h3>
       {children}
     </section>
-  )
+  );
+}
+
+/** The on/off switch that sits at the right of a heading, as for Focus and Word count. */
+function Switch({
+  label,
+  on,
+  onToggle,
+}: {
+  label: string;
+  on: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      aria-label={label}
+      onClick={onToggle}
+      className="group/switch -mr-1 flex min-h-11 items-center pl-4 outline-none"
+    >
+      <span
+        aria-hidden="true"
+        className={`relative h-5 w-9 rounded-full transition-colors duration-150 group-focus-visible/switch:outline-2 group-focus-visible/switch:outline-offset-2 group-focus-visible/switch:outline-fg ${
+          on ? "bg-fg" : "bg-dim/40"
+        }`}
+      >
+        <span
+          className={`bg-bg absolute top-0.5 left-0.5 size-4 rounded-full transition-transform duration-150 ease-out ${
+            on ? "translate-x-4" : ""
+          }`}
+        />
+      </span>
+    </button>
+  );
 }
 
 /** `showTextSize`: the size slider, on the desktop only for now (phones keep the default size). */
-export function WritingSettings({ showTextSize = false }: { showTextSize?: boolean }) {
-  const [prefs] = useWritingPrefs()
-  const focusOn = prefs.focus !== 'off'
-  const wordCount = useWordCountShown()
+export function WritingSettings({
+  showTextSize = false,
+}: {
+  showTextSize?: boolean;
+}) {
+  const [prefs] = useWritingPrefs();
+  const focusOn = prefs.focus !== "off";
+  const wordCount = useWordCountShown();
 
   return (
     <div className="text-fg">
@@ -55,99 +100,95 @@ export function WritingSettings({ showTextSize = false }: { showTextSize?: boole
       <section className="mb-4">
         <div className="flex items-center justify-between">
           <h3 className="text-muted text-sm">Focus</h3>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={focusOn}
-            aria-label="Focus"
-            onClick={() => setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })}
-            className="group/switch -mr-1 flex min-h-11 items-center pl-4 outline-none"
-          >
-            <span
-              aria-hidden="true"
-              className={`relative h-5 w-9 rounded-full transition-colors duration-150 group-focus-visible/switch:outline-2 group-focus-visible/switch:outline-offset-2 group-focus-visible/switch:outline-fg ${
-                focusOn ? 'bg-fg' : 'bg-dim/40'
-              }`}
-            >
-              <span
-                className={`bg-bg absolute top-0.5 left-0.5 size-4 rounded-full transition-transform duration-150 ease-out ${
-                  focusOn ? 'translate-x-4' : ''
-                }`}
-              />
-            </span>
-          </button>
+          <Switch
+            label="Focus"
+            on={focusOn}
+            onToggle={() =>
+              setWritingPrefs({ focus: focusOn ? "off" : prefs.lastFocus })
+            }
+          />
         </div>
         <div
           role="radiogroup"
           aria-label="Focus kind"
-          className={`flex flex-col transition-colors duration-150 ${focusOn ? '' : 'text-muted'}`}
+          className={`flex flex-col transition-colors duration-150 ${focusOn ? "" : "text-muted"}`}
         >
           {FOCUS_KINDS.map(({ value, label }) => {
-            const checked = prefs.lastFocus === value
+            const checked = prefs.lastFocus === value;
             return (
               <button
                 key={value}
                 type="button"
                 role="radio"
                 aria-checked={checked}
-                onClick={() => setWritingPrefs(focusOn ? { focus: value } : { lastFocus: value })}
+                onClick={() =>
+                  setWritingPrefs(
+                    focusOn ? { focus: value } : { lastFocus: value },
+                  )
+                }
                 className="group/underline flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
               >
                 <HoverUnderline>{label}</HoverUnderline>
-                <span aria-hidden="true" className={`transition-opacity duration-150 ${checked ? 'opacity-100' : 'opacity-0'}`}>
+                <span
+                  aria-hidden="true"
+                  className={`transition-opacity duration-150 ${checked ? "opacity-100" : "opacity-0"}`}
+                >
                   ✓
                 </span>
               </button>
-            )
+            );
           })}
         </div>
         <p className="text-muted mt-1 text-sm">
-          Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest.
+          Keeps the line you're typing in the middle of the screen. Sentence and
+          Paragraph also dim the rest.
         </p>
       </section>
-      <Group title="Word count">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={wordCount}
-          onClick={() => setWordCountShown(!wordCount)}
-          className="group/underline flex min-h-11 w-full items-center justify-between text-left hover:opacity-60"
-        >
-          <HoverUnderline>Show word count</HoverUnderline>
-          <span aria-hidden="true" className={`transition-opacity duration-150 ${wordCount ? 'opacity-100' : 'opacity-0'}`}>
-            ✓
-          </span>
-        </button>
-        <p className="text-muted mt-1 text-sm">Faint, and it fades with the other controls while you type.</p>
-      </Group>
+      <section>
+        <div className="flex items-center justify-between">
+          <h3 className="text-muted text-sm">Word count</h3>
+          <Switch
+            label="Word count"
+            on={wordCount}
+            onToggle={() => setWordCountShown(!wordCount)}
+          />
+        </div>
+        <p className="text-muted text-sm">
+          Faint, and it fades with the other controls while you type.
+        </p>
+      </section>
     </div>
-  )
+  );
 }
 
 function useEscape(onClose: () => void) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onClose])
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 }
 
 export function SettingsSheet({ onClose }: { onClose: () => void }) {
-  useEscape(onClose)
+  useEscape(onClose);
 
   // Hold the page behind still. On iOS a swipe on a fixed sheet with nothing of its own to scroll went to the page,
   // which scrolled the text behind and could pull it down to reload. The page keeps its scroll position meanwhile.
   useEffect(() => {
-    const root = document.documentElement
-    const before = root.style.overflow
-    root.style.overflow = 'hidden'
+    const root = document.documentElement;
+    const before = root.style.overflow;
+    root.style.overflow = "hidden";
     return () => {
-      root.style.overflow = before
-    }
-  }, [])
+      root.style.overflow = before;
+    };
+  }, []);
 
   return (
-    <div data-testid="scrim" className="animate-fade-in-quick fixed inset-0 z-10 flex items-end bg-black/20" onClick={onClose}>
+    <div
+      data-testid="scrim"
+      className="animate-fade-in-quick fixed inset-0 z-10 flex items-end bg-black/20"
+      onClick={onClose}
+    >
       <div
         role="dialog"
         aria-modal="true"
@@ -159,48 +200,57 @@ export function SettingsSheet({ onClose }: { onClose: () => void }) {
       >
         <div className="mb-4 flex items-baseline justify-between">
           <p className="text-muted">Writing settings</p>
-          <button type="button" onClick={onClose} className="group/underline text-muted hover:text-fg">
+          <button
+            type="button"
+            onClick={onClose}
+            className="group/underline text-muted hover:text-fg"
+          >
             <HoverUnderline>close</HoverUnderline>
           </button>
         </div>
         <WritingSettings />
       </div>
     </div>
-  )
+  );
 }
 
 /** `clickedOn` is where the pointer went down when a click outside closed it; absent for Escape. */
-export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEscape(onClose)
+export function SettingsPanel({
+  onClose,
+}: {
+  onClose: (clickedOn?: Node) => void;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEscape(onClose);
 
   useEffect(() => {
     const onDown = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose(e.target as Node)
-    }
-    document.addEventListener('mousedown', onDown)
-    return () => document.removeEventListener('mousedown', onDown)
-  }, [onClose])
+      if (ref.current && !ref.current.contains(e.target as Node))
+        onClose(e.target as Node);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [onClose]);
 
   // Picking a dyslexia font adds an item to the top bar, which pushes the Aa button, and this panel with it, sideways
   // under the pointer. Hold the panel where it opened: after each font change, and again once a web font has loaded
   // and the bar has reflowed, shift it back by however far it moved.
-  const font = useFont()
-  const openedAt = useRef<number | null>(null)
+  const font = useFont();
+  const openedAt = useRef<number | null>(null);
   const holdInPlace = useCallback(() => {
-    const el = ref.current
-    if (!el) return
-    const shift = parseFloat(el.style.marginLeft) || 0
-    const unshifted = el.getBoundingClientRect().left - shift
-    if (openedAt.current === null) openedAt.current = unshifted
-    else el.style.marginLeft = `${openedAt.current - unshifted}px`
-  }, [])
-  useLayoutEffect(holdInPlace, [font, holdInPlace])
+    const el = ref.current;
+    if (!el) return;
+    const shift = parseFloat(el.style.marginLeft) || 0;
+    const unshifted = el.getBoundingClientRect().left - shift;
+    if (openedAt.current === null) openedAt.current = unshifted;
+    else el.style.marginLeft = `${openedAt.current - unshifted}px`;
+  }, []);
+  useLayoutEffect(holdInPlace, [font, holdInPlace]);
   useEffect(() => {
-    const fonts = document.fonts as FontFaceSet | undefined
-    fonts?.addEventListener('loadingdone', holdInPlace)
-    return () => fonts?.removeEventListener('loadingdone', holdInPlace)
-  }, [holdInPlace])
+    const fonts = document.fonts as FontFaceSet | undefined;
+    fonts?.addEventListener("loadingdone", holdInPlace);
+    return () => fonts?.removeEventListener("loadingdone", holdInPlace);
+  }, [holdInPlace]);
 
   return (
     <div
@@ -213,13 +263,13 @@ export function SettingsPanel({ onClose }: { onClose: (clickedOn?: Node) => void
     >
       <WritingSettings showTextSize />
     </div>
-  )
+  );
 }
 
 /** `onToggle` runs after each click, e.g. to give the keys back to the text. */
 export function WritingToggles({ onToggle }: { onToggle?: () => void }) {
-  const [prefs] = useWritingPrefs()
-  const focusOn = prefs.focus !== 'off'
+  const [prefs] = useWritingPrefs();
+  const focusOn = prefs.focus !== "off";
 
   return (
     <div className="flex gap-3 text-sm">
@@ -227,13 +277,13 @@ export function WritingToggles({ onToggle }: { onToggle?: () => void }) {
         type="button"
         aria-pressed={focusOn}
         onClick={() => {
-          setWritingPrefs({ focus: focusOn ? 'off' : prefs.lastFocus })
-          onToggle?.()
+          setWritingPrefs({ focus: focusOn ? "off" : prefs.lastFocus });
+          onToggle?.();
         }}
-        className={`group/underline ${focusOn ? 'text-fg' : 'text-muted hover:text-fg'}`}
+        className={`group/underline ${focusOn ? "text-fg" : "text-muted hover:text-fg"}`}
       >
         <HoverUnderline>Focus</HoverUnderline>
       </button>
     </div>
-  )
+  );
 }
