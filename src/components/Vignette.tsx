@@ -13,8 +13,9 @@ type Props = {
 // The screen fades towards its own background, so it dims in the light theme and the dark one alike.
 const bg = (percent: number) => `color-mix(in srgb, var(--color-bg) ${percent}%, transparent)`
 
-// Centred a little left of the caret, over the characters just typed rather than the space they're heading into.
-const TRAIL = `radial-gradient(circle at calc(var(--vx) - 1.2em) var(--vy), transparent 0, transparent 1.8em, ${bg(80)} 6em, ${bg(96)} 60vmax)`
+// A flat slit along the typing line, a little left of the caret over the characters just typed: about the last ten
+// show, fading out behind, and the lines above and below are gone.
+const TRAIL = `radial-gradient(ellipse 5em 1.1em at calc(var(--vx) - 1.5em) var(--vy), transparent 0, transparent 40%, ${bg(90)} 75%, ${bg(99)} 100%)`
 const IDLE = `radial-gradient(circle at var(--vx) var(--vy), transparent 0, transparent 0.5em, ${bg(90)} 2.5em, ${bg(99)} 10em)`
 
 /**
