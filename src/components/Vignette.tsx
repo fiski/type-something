@@ -15,7 +15,7 @@ const bg = (percent: number) => `color-mix(in srgb, var(--color-bg) ${percent}%,
 
 // Centred a little left of the caret, over the characters just typed rather than the space they're heading into.
 const TRAIL = `radial-gradient(circle at calc(var(--vx) - 1.2em) var(--vy), transparent 0, transparent 1.8em, ${bg(80)} 6em, ${bg(96)} 60vmax)`
-const IDLE = `radial-gradient(circle at var(--vx) var(--vy), transparent 0, transparent 1em, ${bg(70)} 5em, ${bg(94)} 60vmax)`
+const IDLE = `radial-gradient(circle at var(--vx) var(--vy), transparent 0, transparent 0.5em, ${bg(90)} 2.5em, ${bg(99)} 10em)`
 
 /**
  * Overlays that dim the page around the cursor. They never take a click or a touch: the text under them stays
