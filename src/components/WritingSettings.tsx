@@ -6,9 +6,11 @@ import {
   type ReactNode,
 } from "react";
 import {
+  setIdleDim,
   setWordCountShown,
   setWritingPrefs,
   useFont,
+  useIdleDim,
   useWordCountShown,
   useWritingPrefs,
   type FocusKind,
@@ -22,6 +24,7 @@ const FOCUS_KINDS: { value: FocusKind; label: string }[] = [
   { value: "typewriter", label: "Steady" },
   { value: "sentence", label: "Sentence" },
   { value: "paragraph", label: "Paragraph" },
+  { value: "trail", label: "Trail" },
 ];
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -77,6 +80,7 @@ export function WritingSettings({
   const [prefs] = useWritingPrefs();
   const focusOn = prefs.focus !== "off";
   const wordCount = useWordCountShown();
+  const idleDim = useIdleDim();
 
   return (
     <div className="text-fg">
@@ -141,7 +145,20 @@ export function WritingSettings({
         </div>
         <p className="text-muted mt-1 text-sm">
           Keeps the line you're typing in the middle of the screen. Sentence and
-          Paragraph also dim the rest.
+          Paragraph also dim the rest. Trail shows only the last few letters.
+        </p>
+      </section>
+      <section className="mb-4">
+        <div className="flex items-center justify-between">
+          <h3 className="text-muted text-sm">Dim when idle</h3>
+          <Switch
+            label="Dim when idle"
+            on={idleDim}
+            onToggle={() => setIdleDim(!idleDim)}
+          />
+        </div>
+        <p className="text-muted text-sm">
+          After a quiet moment, the screen fades down to the cursor.
         </p>
       </section>
       <section>

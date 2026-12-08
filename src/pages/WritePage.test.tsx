@@ -3,13 +3,20 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { db } from '../db/db'
 import { deleteEntry, getEntry, newDraft, saveEntry } from '../db/entries'
-import { resetWordCountForTests, resetWritingPrefsForTests, setWordCountShown, setWritingPrefs } from '../lib/prefs'
+import {
+  resetIdleDimForTests,
+  resetWordCountForTests,
+  resetWritingPrefsForTests,
+  setIdleDim,
+  setWordCountShown,
+  setWritingPrefs,
+} from '../lib/prefs'
 import { PROMPTS } from '../prompts/prompts'
 
 /** Matches whichever prompt the entry was given, since a prompted entry starts with a random one. */
 const anyPrompt = (text: string) => PROMPTS.some((p) => p.text === text)
 import { routes } from '../routes'
-import { FADE_RETURN_MS, KEYBOARD_SETTLE_MS, SAVE_DELAY_MS } from './WritePage'
+import { FADE_RETURN_MS, IDLE_MS, KEYBOARD_SETTLE_MS, SAVE_DELAY_MS } from './WritePage'
 
 const ID = '11111111-2222-4333-8444-555555555555'
 
@@ -27,6 +34,7 @@ afterEach(() => {
   localStorage.clear()
   resetWritingPrefsForTests()
   resetWordCountForTests()
+  resetIdleDimForTests()
   vi.unstubAllGlobals()
 })
 
@@ -672,4 +680,46 @@ test('a refresh that throws does not stop later saves', async () => {
   fireEvent.change(box, { target: { value: 'start and more' } })
   fireEvent(window, new Event('pagehide'))
   await waitFor(async () => expect((await getEntry(ID))!.text).toBe('start and more'))
+})
+
+test('after a quiet while the screen dims to the cursor, and any movement brings it back', async () => {
+  renderAt(`/write/${ID}?mode=free`)
+  await screen.findByRole('textbox', { name: 'Write' })
+  const dim = screen.getByTestId('idle-vignette')
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    act(() => vi.advanceTimersByTime(IDLE_MS - 100))
+    expect(dim).toHaveAttribute('data-shown', 'false')
+    fireEvent.keyDown(window, { key: 'a' })
+    act(() => vi.advanceTimersByTime(IDLE_MS - 100))
+    expect(dim).toHaveAttribute('data-shown', 'false')
+    act(() => vi.advanceTimersByTime(200))
+    expect(dim).toHaveAttribute('data-shown', 'true')
+    fireEvent.mouseMove(window)
+    expect(dim).toHaveAttribute('data-shown', 'false')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('dimming when idle can be turned off', async () => {
+  setIdleDim(false)
+  renderAt(`/write/${ID}?mode=free`)
+  await screen.findByRole('textbox', { name: 'Write' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    act(() => vi.advanceTimersByTime(IDLE_MS * 2))
+    expect(screen.getByTestId('idle-vignette')).toHaveAttribute('data-shown', 'false')
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('trail shows only the last few characters, under a vignette', async () => {
+  setWritingPrefs({ focus: 'trail' })
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  await userEvent.type(box, 'Hello there')
+  expect(screen.getByTestId('mirror').querySelector('[data-active]')).toHaveTextContent(/^here$/)
+  expect(screen.getByTestId('trail-vignette')).toBeInTheDocument()
 })

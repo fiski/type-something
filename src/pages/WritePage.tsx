@@ -6,11 +6,12 @@ import { PromptControls, PromptText } from '../components/PromptBar'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { SettingsPanel, SettingsSheet, WritingToggles } from '../components/WritingSettings'
 import { WritingSurface } from '../components/WritingSurface'
+import { Vignette } from '../components/Vignette'
 import type { Entry } from '../db/db'
 import { discardIfEmpty, getEntry, newDraft, requestPersistence, saveEntry } from '../db/entries'
 import { createActiveTimer } from '../lib/activeTime'
 import type { DoneStats } from '../lib/doneCopy'
-import { isCentred, useFont, useTextSize, useWordCountShown, useWritingPrefs } from '../lib/prefs'
+import { isCentred, useFont, useIdleDim, useTextSize, useWordCountShown, useWritingPrefs } from '../lib/prefs'
 import { PHONE_TYPEWRITER_LINE, scrollCaretToLine, TYPEWRITER_LINE } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
 import { countWords } from '../lib/words'
@@ -18,6 +19,10 @@ import { HoverUnderline } from '../components/HoverUnderline'
 
 export const SAVE_DELAY_MS = 400
 export const FADE_RETURN_MS = 1500
+/** How long with no typing, moving or scrolling before the screen dims down to the cursor. */
+export const IDLE_MS = 10_000
+/** Anything that means someone is still here. */
+const ACTIVITY_EVENTS = ['keydown', 'input', 'mousemove', 'pointerdown', 'wheel', 'touchstart', 'scroll'] as const
 /** How long the visible area must hold still before a keyboard counts as opened or closed. */
 export const KEYBOARD_SETTLE_MS = 150
 /** A smaller change in the visible area is a keyboard's suggestion bar, not the keyboard. */
@@ -116,6 +121,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const centred = isCentred(prefs)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [promptMenuOpen, setPromptMenuOpen] = useState(false)
+  const idleDim = useIdleDim()
+  const [idle, setIdle] = useState(false)
 
   const entryRef = useRef(initial)
   const dirty = useRef(false)
@@ -300,6 +307,26 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     }
   }, [])
 
+  // After a while with nobody typing or moving, dim the screen down to the cursor. Never over open settings or the
+  // prompt menu: someone reading them is still here. Any sign of life brings the page straight back.
+  const canIdle = idleDim && !settingsOpen && !promptMenuOpen && !done
+  useEffect(() => {
+    if (!canIdle) return
+    let timer = setTimeout(() => setIdle(true), IDLE_MS)
+    const wake = () => {
+      setIdle(false)
+      clearTimeout(timer)
+      timer = setTimeout(() => setIdle(true), IDLE_MS)
+    }
+    const opts = { capture: true, passive: true }
+    ACTIVITY_EVENTS.forEach((type) => window.addEventListener(type, wake, opts))
+    return () => {
+      clearTimeout(timer)
+      ACTIVITY_EVENTS.forEach((type) => window.removeEventListener(type, wake, opts))
+      setIdle(false)
+    }
+  }, [canIdle])
+
   // Keep the Done button above an on-screen keyboard, and the top bar at the top of what is visible.
   useEffect(() => {
     const vv = window.visualViewport
@@ -471,6 +498,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       recentreRef={recentre}
     />
   )
+  const vignette = <Vignette caretRef={caret} trail={prefs.focus === 'trail'} idle={idle && canIdle} />
   // Leaving saves on the way out, as any navigation does; an empty entry is dropped.
   const historyLink = (
     <Link to="/history" className="group/underline hover:text-fg">
@@ -537,6 +565,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           {saveFailedLine}
           {writingArea}
         </div>
+        {vignette}
       </>
     )
   }
@@ -575,6 +604,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
           {doneButton}
         </div>
       </footer>
+      {vignette}
       {settingsOpen && <SettingsSheet onClose={closeSettings} />}
     </div>
   )

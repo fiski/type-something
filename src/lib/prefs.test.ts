@@ -3,6 +3,9 @@ import {
   applyFont,
   dimUnit,
   getFont,
+  getIdleDim,
+  resetIdleDimForTests,
+  setIdleDim,
   getTextSize,
   getWordCountShown,
   resetWordCountForTests,
@@ -119,6 +122,7 @@ test.each([
   ['typewriter', true, null],
   ['sentence', true, 'sentence'],
   ['paragraph', true, 'paragraph'],
+  ['trail', true, 'trail'],
 ] as const)('focus %s: centred %s, dims %s', (focus, centred, unit) => {
   const prefs = { focus, lastFocus: 'typewriter' } as const
   expect(isCentred(prefs)).toBe(centred)
@@ -154,4 +158,15 @@ test('the word count is off until turned on, and remembered', () => {
   setWordCountShown(false)
   resetWordCountForTests()
   expect(getWordCountShown()).toBe(false)
+})
+
+test('dimming when idle is on until turned off, and remembered', () => {
+  expect(getIdleDim()).toBe(true)
+  setIdleDim(false)
+  expect(localStorage.getItem('ts.idleDim')).toBe('off')
+  resetIdleDimForTests()
+  expect(getIdleDim()).toBe(false)
+  setIdleDim(true)
+  resetIdleDimForTests()
+  expect(getIdleDim()).toBe(true)
 })
