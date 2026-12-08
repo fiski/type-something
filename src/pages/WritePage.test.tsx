@@ -723,3 +723,15 @@ test('trail shows only the last few characters, under a vignette', async () => {
   expect(screen.getByTestId('mirror').querySelector('[data-active]')).toHaveTextContent(/^here$/)
   expect(screen.getByTestId('trail-vignette')).toBeInTheDocument()
 })
+
+test('pixel pixelates all but the last few characters, without a vignette', async () => {
+  setWritingPrefs({ focus: 'pixel' })
+  renderAt(`/write/${ID}?mode=free`)
+  const box = await screen.findByRole('textbox', { name: 'Write' })
+  await userEvent.type(box, 'Hello there')
+  const mirror = screen.getByTestId('mirror')
+  expect(mirror.style.filter).toContain('#ts-pixelate')
+  expect(mirror.querySelector('[data-active]')).toHaveClass('text-transparent')
+  expect(screen.getByTestId('mirror-clear').querySelector('.text-fg')).toHaveTextContent(/^here$/)
+  expect(screen.queryByTestId('trail-vignette')).not.toBeInTheDocument()
+})

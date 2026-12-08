@@ -32,6 +32,9 @@ describe.each([
     expect(focusSpan('Hi', 2, 2, 'trail')).toEqual({ start: 0, end: 2 })
     expect(focusSpan('Hello there', 5, 8, 'trail')).toEqual({ start: 1, end: 8 })
   })
+  it('pixel keeps the same few characters readable as trail', () => {
+    expect(focusSpan('Hello there', 11, 11, 'pixel')).toEqual({ start: 7, end: 11 })
+  })
   it('trail never splits an emoji in two', () => {
     // '😀' is two UTF-16 units: four back from the end lands on its second half.
     expect(focusSpan('a😀bcd', 6, 6, 'trail')).toEqual({ start: 1, end: 6 })

@@ -121,17 +121,18 @@ export function applyTheme(choice: ThemeChoice): void {
 
 /**
  * Off, or one of the kinds of focus. Every kind keeps the typing line centred; Sentence and Paragraph also dim the
- * rest, and Trail leaves only the last few characters typed bright, under a vignette.
+ * rest, Trail leaves only the last few characters typed bright, under a vignette, and Pixel pixelates all but those
+ * few characters, so someone glancing at the screen can't read it.
  */
-export type FocusSetting = 'off' | 'typewriter' | 'sentence' | 'paragraph' | 'trail'
+export type FocusSetting = 'off' | 'typewriter' | 'sentence' | 'paragraph' | 'trail' | 'pixel'
 export type FocusKind = Exclude<FocusSetting, 'off'>
 /** The kinds that dim: what stays bright around the caret. */
-export type FocusUnit = 'sentence' | 'paragraph' | 'trail'
+export type FocusUnit = 'sentence' | 'paragraph' | 'trail' | 'pixel'
 export type WritingPrefs = { focus: FocusSetting; lastFocus: FocusKind }
 
 const FOCUS_KEY = 'ts.focus'
 const LAST_FOCUS_KEY = 'ts.lastFocus'
-const FOCUS_KINDS: FocusKind[] = ['typewriter', 'sentence', 'paragraph', 'trail']
+const FOCUS_KINDS: FocusKind[] = ['typewriter', 'sentence', 'paragraph', 'trail', 'pixel']
 
 const DEFAULT_WRITING: WritingPrefs = { focus: 'paragraph', lastFocus: 'paragraph' }
 
