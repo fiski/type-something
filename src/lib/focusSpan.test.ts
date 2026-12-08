@@ -27,6 +27,15 @@ describe.each([
   it('is empty on a new empty paragraph after a sentence', () => {
     expect(focusSpan('One. \n', 6, 6, 'sentence')).toEqual({ start: 6, end: 6 })
   })
+  it('trail keeps the last four characters before the caret', () => {
+    expect(focusSpan('Hello there', 11, 11, 'trail')).toEqual({ start: 7, end: 11 })
+    expect(focusSpan('Hi', 2, 2, 'trail')).toEqual({ start: 0, end: 2 })
+    expect(focusSpan('Hello there', 5, 8, 'trail')).toEqual({ start: 1, end: 8 })
+  })
+  it('trail never splits an emoji in two', () => {
+    // '😀' is two UTF-16 units: four back from the end lands on its second half.
+    expect(focusSpan('a😀bcd', 6, 6, 'trail')).toEqual({ start: 1, end: 6 })
+  })
   it('handles empty text', () => {
     expect(focusSpan('', 0, 0, 'sentence')).toEqual({ start: 0, end: 0 })
   })

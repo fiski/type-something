@@ -33,7 +33,7 @@ describe('WritingSettings', () => {
   it('focus kinds reflect and change the setting while focus is on', async () => {
     render(<WritingSettings />)
     const names = screen.getAllByRole('radio').map((r) => r.textContent?.replace('✓', '').trim())
-    expect(names).toEqual(['Steady', 'Sentence', 'Paragraph'])
+    expect(names).toEqual(['Steady', 'Sentence', 'Paragraph', 'Trail'])
     expect(screen.getByRole('radio', { name: 'Paragraph' })).toHaveAttribute('aria-checked', 'true')
     await userEvent.click(screen.getByRole('radio', { name: 'Steady' }))
     expect(getWritingPrefs().focus).toBe('typewriter')
@@ -71,7 +71,7 @@ describe('WritingSettings', () => {
     expect(screen.queryByRole('switch', { name: 'Typewriter scrolling' })).toBeNull()
     expect(screen.queryByRole('switch', { name: /typewriter/i })).toBeNull()
     expect(
-      screen.getByText("Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest."),
+      screen.getByText("Keeps the line you're typing in the middle of the screen. Sentence and Paragraph also dim the rest. Trail shows only the last few letters."),
     ).toBeInTheDocument()
   })
 

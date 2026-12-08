@@ -119,16 +119,19 @@ export function applyTheme(choice: ThemeChoice): void {
   })
 }
 
-/** Off, or one of the kinds of focus. Every kind keeps the typing line centred; Sentence and Paragraph also dim the rest. */
-export type FocusSetting = 'off' | 'typewriter' | 'sentence' | 'paragraph'
+/**
+ * Off, or one of the kinds of focus. Every kind keeps the typing line centred; Sentence and Paragraph also dim the
+ * rest, and Trail leaves only the last few characters typed bright, under a vignette.
+ */
+export type FocusSetting = 'off' | 'typewriter' | 'sentence' | 'paragraph' | 'trail'
 export type FocusKind = Exclude<FocusSetting, 'off'>
 /** The kinds that dim: what stays bright around the caret. */
-export type FocusUnit = 'sentence' | 'paragraph'
+export type FocusUnit = 'sentence' | 'paragraph' | 'trail'
 export type WritingPrefs = { focus: FocusSetting; lastFocus: FocusKind }
 
 const FOCUS_KEY = 'ts.focus'
 const LAST_FOCUS_KEY = 'ts.lastFocus'
-const FOCUS_KINDS: FocusKind[] = ['typewriter', 'sentence', 'paragraph']
+const FOCUS_KINDS: FocusKind[] = ['typewriter', 'sentence', 'paragraph', 'trail']
 
 const DEFAULT_WRITING: WritingPrefs = { focus: 'paragraph', lastFocus: 'paragraph' }
 
@@ -137,7 +140,7 @@ export function isCentred(p: WritingPrefs): boolean {
 }
 
 export function dimUnit(p: WritingPrefs): FocusUnit | null {
-  return p.focus === 'sentence' || p.focus === 'paragraph' ? p.focus : null
+  return p.focus === 'typewriter' || p.focus === 'off' ? null : p.focus
 }
 
 let writing: WritingPrefs | null = null
@@ -271,4 +274,37 @@ export function useWordCountShown(): boolean {
 
 export function resetWordCountForTests(): void {
   wordCountShown = null
+}
+
+/** The screen dims around the cursor after a while with no typing or moving. On unless turned off. */
+const IDLE_DIM_KEY = 'ts.idleDim'
+let idleDim: boolean | null = null
+const idleDimListeners = new Set<() => void>()
+
+export function getIdleDim(): boolean {
+  if (idleDim === null) idleDim = readStored(IDLE_DIM_KEY) !== 'off'
+  return idleDim
+}
+
+export function setIdleDim(next: boolean): void {
+  idleDim = next
+  try {
+    localStorage.setItem(IDLE_DIM_KEY, next ? 'on' : 'off')
+  } catch {
+    // Storage unavailable: the choice lasts for this page only.
+  }
+  idleDimListeners.forEach((listener) => listener())
+}
+
+function subscribeIdleDim(listener: () => void): () => void {
+  idleDimListeners.add(listener)
+  return () => idleDimListeners.delete(listener)
+}
+
+export function useIdleDim(): boolean {
+  return useSyncExternalStore(subscribeIdleDim, getIdleDim, () => true)
+}
+
+export function resetIdleDimForTests(): void {
+  idleDim = null
 }

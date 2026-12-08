@@ -34,12 +34,24 @@ function spanAt(text: string, pos: number, unit: FocusUnit): Span {
   return { start: pos, end: pos }
 }
 
+/** How many characters before the caret Trail leaves bright. */
+export const TRAIL_CHARS = 4
+
+/** `pos` moved back by `count` characters, never into the middle of a surrogate pair (an emoji split in two). */
+function back(text: string, pos: number, count: number): number {
+  let start = Math.max(0, pos - count)
+  const code = text.charCodeAt(start)
+  if (start > 0 && code >= 0xdc00 && code <= 0xdfff) start--
+  return start
+}
+
 export function focusSpan(
   text: string,
   selStart: number,
   selEnd: number,
   unit: FocusUnit,
 ): Span {
+  if (unit === 'trail') return { start: back(text, selStart, TRAIL_CHARS), end: selEnd }
   const start = spanAt(text, selStart, unit).start
   const end = selStart === selEnd ? spanAt(text, selStart, unit).end : spanAt(text, selEnd, unit).end
   return { start, end }
