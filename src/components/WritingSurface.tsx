@@ -1,4 +1,4 @@
-import { useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode, Ref, RefObject, SyntheticEvent } from 'react'
 import { focusSpan } from '../lib/focusSpan'
 import { dimUnit, isCentred, type WritingPrefs } from '../lib/prefs'
@@ -168,6 +168,30 @@ function Mirror({
   const inside = region === 'inside' ? withCaret(activeStart, activeEnd) : value.slice(activeStart, activeEnd)
   const after = region === 'after' ? withCaret(activeEnd, len) : value.slice(activeEnd)
 
+  // Pixel: the whole mirror is drawn through a mosaic, so the few clear characters go on a second, unfiltered copy
+  // laid exactly over it, and are left out of the pixelated one.
+  if (unit === 'pixel') {
+    return (
+      <>
+        <div data-testid="mirror" aria-hidden="true" className={`${METRICS} text-fg`} style={{ filter: `url(#${PIXEL_ID})` }}>
+          {before}
+          <span data-active className="text-transparent">
+            {inside}
+          </span>
+          {after}
+          {'\u200B'}
+        </div>
+        <div data-testid="mirror-clear" aria-hidden="true" className={`${METRICS} pointer-events-none absolute inset-0 text-transparent`}>
+          {value.slice(0, activeStart)}
+          <span className="text-fg">{value.slice(activeStart, activeEnd)}</span>
+          {value.slice(activeEnd)}
+          {'\u200B'}
+        </div>
+        <PixelFilter />
+      </>
+    )
+  }
+
   return (
     <div data-testid="mirror" aria-hidden="true" className={`${METRICS} ${unit ? 'text-dim' : 'invisible'}`}>
       {before}
@@ -180,5 +204,45 @@ function Mirror({
       {/* Zero-width space: a trailing newline still makes a line, as it does in the textarea. */}
       {'\u200B'}
     </div>
+  )
+}
+
+const PIXEL_ID = 'ts-pixelate'
+
+/**
+ * A mosaic: the text is blurred, sampled once per block and each sample spread over its block. Blurring first means a
+ * thin stroke still lands in its block's sample instead of falling between two. The block is sized to the text, so a
+ * letter is never sharper or blurrier at one text size than another.
+ */
+function PixelFilter() {
+  const ref = useRef<SVGSVGElement>(null)
+  const [block, setBlock] = useState(10)
+  // Half the text size: about one block per letter, too coarse to read but the words still show where they break.
+  // The text size can change without a resize (the settings slider), so measure again whenever the mirror redraws.
+  const measure = useCallback(() => {
+    const el = ref.current
+    if (el) setBlock(Math.max(4, Math.round(parseFloat(getComputedStyle(el).fontSize) * 0.5)))
+  }, [])
+  useLayoutEffect(measure)
+  useEffect(() => {
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [measure])
+  const mid = Math.floor(block / 2)
+  return (
+    <svg ref={ref} aria-hidden="true" className="pointer-events-none absolute h-0 w-0 text-(length:--text-writing)">
+      <filter id={PIXEL_ID} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
+        <feGaussianBlur in="SourceGraphic" stdDeviation={block / 3} />
+        {/* The blur thins the ink out: bring it back up so the blocks read as solid, not as a faint haze. */}
+        <feComponentTransfer result="blurred">
+          <feFuncA type="linear" slope="2.5" />
+        </feComponentTransfer>
+        <feFlood x={mid - 1} y={mid - 1} width="2" height="2" />
+        <feComposite width={block} height={block} />
+        <feTile result="grid" />
+        <feComposite in="blurred" in2="grid" operator="in" />
+        <feMorphology operator="dilate" radius={mid} />
+      </filter>
+    </svg>
   )
 }

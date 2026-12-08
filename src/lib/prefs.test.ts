@@ -123,6 +123,7 @@ test.each([
   ['sentence', true, 'sentence'],
   ['paragraph', true, 'paragraph'],
   ['trail', true, 'trail'],
+  ['pixel', true, 'pixel'],
 ] as const)('focus %s: centred %s, dims %s', (focus, centred, unit) => {
   const prefs = { focus, lastFocus: 'typewriter' } as const
   expect(isCentred(prefs)).toBe(centred)

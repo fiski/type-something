@@ -25,6 +25,7 @@ const FOCUS_KINDS: { value: FocusKind; label: string }[] = [
   { value: "sentence", label: "Sentence" },
   { value: "paragraph", label: "Paragraph" },
   { value: "trail", label: "Trail" },
+  { value: "pixel", label: "Pixel" },
 ];
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -145,7 +146,9 @@ export function WritingSettings({
         </div>
         <p className="text-muted mt-1 text-sm">
           Keeps the line you're typing in the middle of the screen. Sentence and
-          Paragraph also dim the rest. Trail shows only the last few letters.
+          Paragraph also dim the rest. Trail shows only the last few letters;
+          Pixel turns everything else into blocks, so no one can read over your
+          shoulder.
         </p>
       </section>
       <section className="mb-4">
