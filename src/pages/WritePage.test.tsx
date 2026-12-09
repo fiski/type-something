@@ -455,11 +455,13 @@ test('Back to start goes to the start page', async () => {
   await waitFor(() => expect(router.state.location.pathname).toBe('/'))
 })
 
+// Seeded just now: text last changed an hour or more ago gets a time line on the next typing at its end.
 test('a stale tab picks up newer text when it regains focus instead of overwriting it', async () => {
-  await saveEntry({ ...newDraft('free', 1, ID), text: 'old' }, 1)
+  const t = Date.now()
+  await saveEntry({ ...newDraft('free', t, ID), text: 'old' }, t)
   renderAt(`/write/${ID}`)
   await screen.findByDisplayValue('old')
-  await saveEntry({ ...newDraft('free', 1, ID), text: 'old plus five hundred words' }, 50)
+  await saveEntry({ ...newDraft('free', t, ID), text: 'old plus five hundred words' }, t + 49)
   fireEvent.focus(window)
   expect(await screen.findByDisplayValue('old plus five hundred words')).toBeInTheDocument()
   await userEvent.type(screen.getByRole('textbox', { name: 'Write' }), '!')
@@ -468,10 +470,11 @@ test('a stale tab picks up newer text when it regains focus instead of overwriti
 })
 
 test('a conflicting save keeps both versions', async () => {
-  await saveEntry({ ...newDraft('free', 1, ID), text: 'base' }, 1)
+  const t = Date.now()
+  await saveEntry({ ...newDraft('free', t, ID), text: 'base' }, t)
   const { router } = renderAt(`/write/${ID}`)
   const box = await screen.findByDisplayValue('base')
-  await saveEntry({ ...newDraft('free', 1, ID), text: 'written elsewhere' }, 50)
+  await saveEntry({ ...newDraft('free', t, ID), text: 'written elsewhere' }, t + 49)
   fireEvent.change(box, { target: { value: 'base and mine' } })
   fireEvent(window, new Event('pagehide'))
   await waitFor(async () => {
@@ -668,7 +671,7 @@ describe('synced changes', () => {
 })
 
 test('a refresh that throws does not stop later saves', async () => {
-  await db.entries.put({ ...newDraft('free', 1, ID), text: 'start', updatedAt: 1 })
+  await db.entries.put({ ...newDraft('free', Date.now(), ID), text: 'start' })
   renderAt(`/write/${ID}`)
   const box = await screen.findByDisplayValue('start')
   const get = vi.spyOn(db.entries, 'get').mockImplementationOnce(() => {
@@ -734,4 +737,100 @@ test('pixel pixelates all but the last few characters, without a vignette', asyn
   expect(mirror.querySelector('[data-active]')).toHaveClass('text-transparent')
   expect(screen.getByTestId('mirror-clear').querySelector('.text-fg')).toHaveTextContent(/^here$/)
   expect(screen.queryByTestId('trail-vignette')).not.toBeInTheDocument()
+})
+
+describe('resuming after a gap', () => {
+  const HOUR = 60 * 60 * 1000
+  const STAMP = /^Morning\.\n\n— \d\d:\d\d\n\n/
+
+  async function openSavedAgo(ms: number) {
+    const at = Date.now() - ms
+    await saveEntry({ ...newDraft('free', at, ID), text: 'Morning.' }, at)
+    renderAt(`/write/${ID}`)
+    return (await screen.findByDisplayValue('Morning.')) as HTMLTextAreaElement
+  }
+
+  test('typing at the end after an hour adds a time line first, once', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    await userEvent.type(box, 'X')
+    await waitFor(() => expect(box.value).toMatch(new RegExp(`${STAMP.source}X$`)))
+    await userEvent.type(box, 'YZ')
+    expect(box.value).toMatch(new RegExp(`${STAMP.source}XYZ$`))
+    expect(box.selectionStart).toBe(box.value.length)
+  })
+
+  test('the stamped text is saved', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    await userEvent.type(box, 'X')
+    await waitFor(async () => expect((await getEntry(ID))?.text).toMatch(new RegExp(`${STAMP.source}X$`)), {
+      timeout: 1500,
+    })
+  })
+
+  test('typing at the end within the hour adds no time line', async () => {
+    const box = await openSavedAgo(HOUR / 2)
+    await userEvent.type(box, 'X')
+    expect(box.value).toBe('Morning.X')
+  })
+
+  test('typing in the middle after an hour adds no time line', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    await userEvent.type(box, 'X', { initialSelectionStart: 0, initialSelectionEnd: 0 })
+    expect(box.value).toBe('XMorning.')
+  })
+
+  test('pressing Enter twice after a gap puts the time line before the new paragraph, not after the Enters', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    await userEvent.type(box, '{Enter}{Enter}T')
+    await waitFor(() => expect(box.value).toMatch(/^Morning\.\n\n— \d\d:\d\d\n\nT$/))
+  })
+
+  test('with the browser editing command, the time line goes in once and the caret ends at the end', async () => {
+    // jsdom has no execCommand; this one edits the textarea the way a browser does and reports it as input.
+    const exec = vi.fn((_cmd: string, _ui: boolean, value: string) => {
+      const el = document.activeElement as HTMLTextAreaElement
+      el.setRangeText(value, el.selectionStart, el.selectionEnd, 'end')
+      el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      return true
+    })
+    Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
+    try {
+      const box = await openSavedAgo(2 * HOUR)
+      await userEvent.type(box, 'X')
+      await waitFor(() => expect(box.value).toMatch(new RegExp(`${STAMP.source}X$`)))
+      await userEvent.type(box, 'YZ')
+      expect(box.value).toMatch(new RegExp(`${STAMP.source}XYZ$`))
+      expect(exec).toHaveBeenCalledTimes(1)
+      expect(box.selectionStart).toBe(box.value.length)
+    } finally {
+      delete (document as { execCommand?: unknown }).execCommand
+    }
+  })
+
+  test('a time line held for a composition is dropped if the composed text is gone again', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    fireEvent.compositionStart(box)
+    fireEvent.change(box, { target: { value: 'Morning.X' } })
+    fireEvent.change(box, { target: { value: 'Morning.' } })
+    fireEvent.compositionEnd(box)
+    await sleep(10)
+    expect(box.value).toBe('Morning.')
+  })
+
+  test('a time line held for a composition that ends on leaving the text does not take the focus back', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    fireEvent.compositionStart(box)
+    fireEvent.change(box, { target: { value: 'Morning.X' } })
+    act(() => box.blur())
+    fireEvent.compositionEnd(box)
+    await waitFor(() => expect(box.value).toMatch(new RegExp(`${STAMP.source}X$`)))
+    expect(box).not.toHaveFocus()
+  })
+
+  test('a new entry never gets a time line', async () => {
+    renderAt(`/write/${ID}?mode=free`)
+    const box = await screen.findByRole('textbox', { name: 'Write' })
+    await userEvent.type(box, 'hi')
+    expect(box).toHaveValue('hi')
+  })
 })

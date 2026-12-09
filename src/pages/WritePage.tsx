@@ -14,6 +14,7 @@ import type { DoneStats } from '../lib/doneCopy'
 import { isCentred, useFont, useIdleDim, useTextSize, useWordCountShown, useWritingPrefs } from '../lib/prefs'
 import { PHONE_TYPEWRITER_LINE, scrollCaretToLine, TYPEWRITER_LINE } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
+import { isWhitespaceAppend, resumeStamp } from '../lib/resumeStamp'
 import { countWords } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
 
@@ -142,6 +143,11 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   const session = useRef({ isNew: openedAsNew, startWords: openedAsNew ? 0 : countWords(initial.text), timer: createActiveTimer() })
   // The stored version this tab last saw (null: no row yet). Guards against overwriting newer text from another tab.
   const known = useRef<number | null>(openedAsNew ? null : initial.updatedAt)
+  // When the text last changed, for the time line that starts a part typed after a gap. A new entry starts now.
+  const lastChange = useRef(openedAsNew ? Date.now() : (initial.editedAt ?? initial.updatedAt))
+  // A time line waiting for an IME composition to end: changing the text mid-composition breaks it.
+  const pendingStamp = useRef<{ at: number; stamp: string } | null>(null)
+  const composing = useRef(false)
 
   const saveQueue = useRef<Promise<boolean>>(Promise.resolve(true))
   // A refresh or a move that finishes after the editor has gone must not navigate or set state.
@@ -208,6 +214,7 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
       } else if (fresh.updatedAt > known.current) {
         entryRef.current = fresh
         known.current = fresh.updatedAt
+        lastChange.current = fresh.editedAt ?? fresh.updatedAt
         setEntry(fresh)
         session.current = { isNew: false, startWords: countWords(fresh.text), timer: createActiveTimer() }
       }
@@ -385,12 +392,63 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
   }, [done, wide, centred, font, textSize, keyboardHeight])
 
   const onInput = (text: string) => {
-    session.current.timer.tick(Date.now())
+    const now = Date.now()
+    session.current.timer.tick(now)
+    const prev = entryRef.current.text
+    const stamp = resumeStamp(prev, text, textarea.current?.selectionEnd ?? text.length, lastChange.current, now)
+    // Whitespace at the end doesn't start the next part's clock: the time line is still to come, above the first word.
+    if (!isWhitespaceAppend(prev, text)) lastChange.current = now
     update({ text })
+    if (stamp) {
+      pendingStamp.current = { at: prev.length, stamp }
+      // After React has committed this change, so the insert below edits the text it shows.
+      if (!composing.current) queueMicrotask(insertPendingStamp)
+    }
     setFaded(true)
     clearTimeout(fadeTimer.current)
     if (!hideUntilMouse) fadeTimer.current = setTimeout(() => setFaded(false), FADE_RETURN_MS)
   }
+
+  // Inserts the waiting time line with the browser's own editing, so Ctrl/Cmd+Z can take it out again.
+  function insertPendingStamp() {
+    const pending = pendingStamp.current
+    const el = textarea.current
+    pendingStamp.current = null
+    if (!pending || !el) return
+    const cur = entryRef.current.text
+    // A composition that was typed and then taken back again leaves nothing for the time line to stand above.
+    if (cur.slice(pending.at).trim() === '') return
+    // Only edit through the browser while the text has the keys: focusing it again would reopen a phone's keyboard.
+    const focused = document.activeElement === el
+    if (focused) el.setSelectionRange(pending.at, pending.at)
+    // execCommand is deprecated but still the only way to change a textarea's value and keep its undo history.
+    const inserted =
+      focused && typeof document.execCommand === 'function' && document.execCommand('insertText', false, pending.stamp)
+    if (!inserted) {
+      update({ text: cur.slice(0, pending.at) + pending.stamp + cur.slice(pending.at) })
+      // React writes the new value on its next commit; put the caret back at the end after it.
+      if (focused) requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length))
+    }
+    if (focused) el.setSelectionRange(el.value.length, el.value.length)
+  }
+
+  // On the document, not the textarea: the textarea is remounted after the Done screen's Keep typing.
+  useEffect(() => {
+    const start = (e: Event) => {
+      if (e.target === textarea.current) composing.current = true
+    }
+    const end = () => {
+      composing.current = false
+      if (pendingStamp.current) queueMicrotask(insertPendingStamp)
+    }
+    document.addEventListener('compositionstart', start)
+    document.addEventListener('compositionend', end)
+    return () => {
+      document.removeEventListener('compositionstart', start)
+      document.removeEventListener('compositionend', end)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- insertPendingStamp reads only refs
+  }, [])
 
   const finish = async () => {
     const current = entryRef.current
