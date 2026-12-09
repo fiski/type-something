@@ -779,6 +779,54 @@ describe('resuming after a gap', () => {
     expect(box.value).toBe('XMorning.')
   })
 
+  test('pressing Enter twice after a gap puts the time line before the new paragraph, not after the Enters', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    await userEvent.type(box, '{Enter}{Enter}T')
+    await waitFor(() => expect(box.value).toMatch(/^Morning\.\n\n— \d\d:\d\d\n\nT$/))
+  })
+
+  test('with the browser editing command, the time line goes in once and the caret ends at the end', async () => {
+    // jsdom has no execCommand; this one edits the textarea the way a browser does and reports it as input.
+    const exec = vi.fn((_cmd: string, _ui: boolean, value: string) => {
+      const el = document.activeElement as HTMLTextAreaElement
+      el.setRangeText(value, el.selectionStart, el.selectionEnd, 'end')
+      el.dispatchEvent(new InputEvent('input', { bubbles: true }))
+      return true
+    })
+    Object.defineProperty(document, 'execCommand', { value: exec, configurable: true })
+    try {
+      const box = await openSavedAgo(2 * HOUR)
+      await userEvent.type(box, 'X')
+      await waitFor(() => expect(box.value).toMatch(new RegExp(`${STAMP.source}X$`)))
+      await userEvent.type(box, 'YZ')
+      expect(box.value).toMatch(new RegExp(`${STAMP.source}XYZ$`))
+      expect(exec).toHaveBeenCalledTimes(1)
+      expect(box.selectionStart).toBe(box.value.length)
+    } finally {
+      delete (document as { execCommand?: unknown }).execCommand
+    }
+  })
+
+  test('a time line held for a composition is dropped if the composed text is gone again', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    fireEvent.compositionStart(box)
+    fireEvent.change(box, { target: { value: 'Morning.X' } })
+    fireEvent.change(box, { target: { value: 'Morning.' } })
+    fireEvent.compositionEnd(box)
+    await sleep(10)
+    expect(box.value).toBe('Morning.')
+  })
+
+  test('a time line held for a composition that ends on leaving the text does not take the focus back', async () => {
+    const box = await openSavedAgo(2 * HOUR)
+    fireEvent.compositionStart(box)
+    fireEvent.change(box, { target: { value: 'Morning.X' } })
+    act(() => box.blur())
+    fireEvent.compositionEnd(box)
+    await waitFor(() => expect(box.value).toMatch(new RegExp(`${STAMP.source}X$`)))
+    expect(box).not.toHaveFocus()
+  })
+
   test('a new entry never gets a time line', async () => {
     renderAt(`/write/${ID}?mode=free`)
     const box = await screen.findByRole('textbox', { name: 'Write' })

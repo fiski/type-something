@@ -14,7 +14,7 @@ import type { DoneStats } from '../lib/doneCopy'
 import { isCentred, useFont, useIdleDim, useTextSize, useWordCountShown, useWritingPrefs } from '../lib/prefs'
 import { PHONE_TYPEWRITER_LINE, scrollCaretToLine, TYPEWRITER_LINE } from '../lib/typewriter'
 import { MOUSE_QUERY, useMediaQuery, WIDE_QUERY } from '../lib/useMediaQuery'
-import { resumeStamp } from '../lib/resumeStamp'
+import { isWhitespaceAppend, resumeStamp } from '../lib/resumeStamp'
 import { countWords } from '../lib/words'
 import { HoverUnderline } from '../components/HoverUnderline'
 
@@ -396,7 +396,8 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     session.current.timer.tick(now)
     const prev = entryRef.current.text
     const stamp = resumeStamp(prev, text, textarea.current?.selectionEnd ?? text.length, lastChange.current, now)
-    lastChange.current = now
+    // Whitespace at the end doesn't start the next part's clock: the time line is still to come, above the first word.
+    if (!isWhitespaceAppend(prev, text)) lastChange.current = now
     update({ text })
     if (stamp) {
       pendingStamp.current = { at: prev.length, stamp }
@@ -414,17 +415,21 @@ function Editor({ initial, isNew: openedAsNew, storageFailed }: EditorProps) {
     const el = textarea.current
     pendingStamp.current = null
     if (!pending || !el) return
-    el.focus({ preventScroll: true })
-    el.setSelectionRange(pending.at, pending.at)
+    const cur = entryRef.current.text
+    // A composition that was typed and then taken back again leaves nothing for the time line to stand above.
+    if (cur.slice(pending.at).trim() === '') return
+    // Only edit through the browser while the text has the keys: focusing it again would reopen a phone's keyboard.
+    const focused = document.activeElement === el
+    if (focused) el.setSelectionRange(pending.at, pending.at)
     // execCommand is deprecated but still the only way to change a textarea's value and keep its undo history.
-    const inserted = typeof document.execCommand === 'function' && document.execCommand('insertText', false, pending.stamp)
+    const inserted =
+      focused && typeof document.execCommand === 'function' && document.execCommand('insertText', false, pending.stamp)
     if (!inserted) {
-      const cur = entryRef.current.text
       update({ text: cur.slice(0, pending.at) + pending.stamp + cur.slice(pending.at) })
       // React writes the new value on its next commit; put the caret back at the end after it.
-      requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length))
+      if (focused) requestAnimationFrame(() => el.setSelectionRange(el.value.length, el.value.length))
     }
-    el.setSelectionRange(el.value.length, el.value.length)
+    if (focused) el.setSelectionRange(el.value.length, el.value.length)
   }
 
   // On the document, not the textarea: the textarea is remounted after the Done screen's Keep typing.

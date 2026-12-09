@@ -35,3 +35,8 @@ test('a different day shows the day', () => {
   const lastNight = new Date(2026, 11, 8, 22).getTime()
   expect(resumeStamp('a', 'aB', 2, lastNight, now)).toBe('\n\n— Wed 9 Dec, 14:32\n\n')
 })
+
+test('no stamp for whitespace alone: it waits for the first real character', () => {
+  expect(resumeStamp('Morning.', 'Morning.\n', 9, hourAgo, now)).toBeNull()
+  expect(resumeStamp('Morning.', 'Morning. ', 9, hourAgo, now)).toBeNull()
+})
