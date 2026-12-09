@@ -1,4 +1,4 @@
-const startOfDay = (ts: number) => {
+export const startOfDay = (ts: number) => {
   const d = new Date(ts)
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()
 }
@@ -12,6 +12,11 @@ export function dayLabel(ts: number, now: number): string {
   yesterday.setDate(yesterday.getDate() - 1)
   if (day === yesterday.getTime()) return 'Yesterday'
 
+  return absoluteDay(ts, now)
+}
+
+/** "Tue 24 Nov", or "Mon 24 Nov 2025" outside the current year. Never "Today": for text that outlives the day. */
+export function absoluteDay(ts: number, now: number): string {
   const d = new Date(ts)
   const weekday = d.toLocaleDateString('en-GB', { weekday: 'short' })
   const month = d.toLocaleDateString('en-GB', { month: 'short' })
